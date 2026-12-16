@@ -12,19 +12,17 @@ Free, no account, no ads. Photos are processed on your own device and never uplo
 
 1. Tap **Choose photos** and pick up to 20 underwater photos.
 2. Drag the line to compare before and after.
-3. Adjust Strength, Warmth, Tint or Light if you like. Tint moves between green and pink, which helps with green lake water.
+3. Fine-tune if you like. The tabs hold Restore (Strength, Warmth, Tint, Light), Adjust (Contrast, Highlights, Shadows), Color (Vivid, Reds, Blues) and Detail (Clarity, Sharpness). You can also crop, rotate and zoom.
 4. Tap **Save photo**, or **Save all** if you opened several.
 
 To keep it as an app on iPhone, open the link in Safari, tap Share, then **Add to Home Screen**. On Android, choose **Install** or **Add to Home screen** in the browser menu. After that it works offline.
 
 ## Help test it
 
-Useful things to report under [Issues](https://github.com/Avery-Feynman/resurface/issues):
+Email averyfeynman@gmail.com about:
 
 - photos where the color looks wrong, especially purple water, odd skin tones or blown-out sand
 - photos that won't open or won't save, with your phone model and browser
-
-Issues are public, so only attach photos you're happy for anyone to see.
 
 ## How it works
 
@@ -43,4 +41,4 @@ Plain HTML and JavaScript with no build step: `index.html` is the whole app and 
 
 ## Credits
 
-Example photo: NOAA diver and grey reef shark, Baker Island, 2023. Public domain, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:NOAA_diver_grey_reef_shark_Baker_Island_2023.png). Font: Familjen Grotesk, under the SIL Open Font License (`FONT-LICENSE.txt`).
+Example photos, all public domain: green sea turtle by Dr. Robert Schroeder, [NOAA](https://www.noaa.gov/media/digital-library-photo/pl23reef5001jpg); [clownfish](https://www.rawpixel.com/image/6018892/photo-image-public-domain-ocean-nature), [soft coral](https://www.rawpixel.com/image/5925174/photo-image-public-domain-blue-ocean), [reef fish](https://www.rawpixel.com/image/5921498/photo-image-public-domain-blue-ocean) and [blue tang](https://www.rawpixel.com/image/6038143/photo-image-public-domain-nature-cute), CC0 via rawpixel. Font: Figtree, under the SIL Open Font License (`FONT-LICENSE.txt`).
