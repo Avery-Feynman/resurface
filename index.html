@@ -76,7 +76,7 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 </div>
 <div id="why"><h2>What the water left in this photo</h2><p>Each bar is the part of the scale that color still used. Resurface stretches it back out to fill the whole width.</p>
 <div id="bands"></div></div>
-<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.2.0</p></div>
+<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.3.0</p></div>
 </section>
 </main>
 <style>
@@ -105,10 +105,10 @@ function analyse(d,w,h){
   const lo=[],hi=[];
   for(let c=0;c<3;c++){lo[c]=pct(H[c],n,.002);hi[c]=pct(H[c],n,.997)}
   if(rn>n*.5)hi[0]=Math.min(hi[0],pct(R,rn,.998));
-  // Keep open water blue instead of purple: let its red sink to (almost) nothing
+  // Keep open water blue instead of purple: let its red sink a little
   const share=water/n,t=Math.min(1,Math.max(0,(share-.12)/.25));
   if(water){
-    const sink=lo[0]+(pct(wr,water,.5)-lo[0])*t*.92,spare=pct(F[0],Math.max(1,fg),.1); // but never crush red the reef still has
+    const sink=lo[0]+(pct(wr,water,.5)-lo[0])*t*.3,spare=pct(F[0],Math.max(1,fg),.1); // but never crush red the reef still has
     lo[0]=Math.max(lo[0],Math.min(sink,Math.max(spare,lo[0]),hi[0]-30));
   }
   const least=[42,60,60];                         // never boost past the point of pure noise
@@ -144,13 +144,15 @@ function analyse(d,w,h){
 }
 // Straight up to 85%, then roll off so bright spots keep some detail instead of cutting to white
 const KNEE=.85;
+// Ease into black instead of cutting off, so dark red detail survives. m is where pure black lands.
+function toe(x,m,t){if(m>=0)return Math.max(0,x);const f=x=>x>=t?x:t*Math.exp((x-t)/t),b=f(m);return Math.max(0,x>=t?x:(f(x)-b)*t/(t-b))}
 function soft(v,m){if(v<=KNEE||m<=1.001)return Math.min(1,v);const x=(v-KNEE)/(1-KNEE),M=(m-KNEE)/(1-KNEE);return KNEE+(1-KNEE)*Math.min(1,x*(1+x/(M*M))/(1+x))}
 // One lookup table per colour. strength 0..1.3, the rest -1..1 (tint: + takes green out, - puts it back)
 function tables(a,strength,warmth,light,tint=0){
   return[0,1,2].map(c=>{
     const T=new Uint8ClampedArray(256),lo=a.lo[c]*strength,hi=Math.max(lo+30,255-(255-a.hi[c])*strength);
     const g=Math.pow(a.gam[c],strength)*Math.pow(2,-light*.8)*Math.pow(2,(c==0?-1:c==2?1:0)*warmth*.45)*Math.pow(2,(c==1?.5:-.2)*tint);
-    for(let i=0;i<256;i++){const v=Math.pow(Math.max(0,(i-lo)/(hi-lo)),g),m=Math.pow((255-lo)/(hi-lo),g);T[i]=Math.round(255*soft(v,m))}
+    for(let i=0;i<256;i++){const v=Math.pow(toe((i-lo)/(hi-lo),-lo/(hi-lo),c?.1:.2),g),m=Math.pow((255-lo)/(hi-lo),g);T[i]=Math.round(255*soft(v,m))}
     return T});
 }
 function paint(d,T){const[r,g,b]=T;for(let i=0;i<d.length;i+=4){d[i]=r[d[i]];d[i+1]=g[d[i+1]];d[i+2]=b[d[i+2]]}}
