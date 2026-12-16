@@ -137,6 +137,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
  #app,[data-mode=edit] #app{grid-template-columns:minmax(0,1fr) 372px}
  #panel{border:1px solid var(--line);border-width:1px 0 0 1px;border-radius:0 0 24px 0;border-width:0 0 0 1px;margin-top:0;padding:18px 20px;background:var(--panel)}
  #card{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--raise);margin-bottom:16px}#card b{display:block;font-weight:500;font-size:18px;line-height:1.3}#card small{display:block;font-size:14px;line-height:1.3;color:var(--dim)}#card>span{width:56px;height:56px;border-radius:13px;background:#1f3a39;border:1px solid #34635e;display:grid;place-items:center;color:var(--mint);flex:none}#card>span svg{width:34px;height:34px}
+ #start:has(#mine:not([hidden])) p{display:none}
  #start h1{font-size:33px}#hb{height:108px}#rows{margin-top:12px}
  #tabs{--q:6px;--g:6px;margin:10px 0 16px}#tabs button{min-height:68px;font-size:14px;gap:5px}#tabs .i{width:26px;height:26px}
  #acts .btn{min-height:50px}
@@ -161,7 +162,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
 <div id="film"><button class="arrow" id="fl" aria-label="Scroll left"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><div id="strip" role="group" aria-label="Photos"><label for="file" class="e" aria-label="Add photos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500v13M5.5 12h13"/></svg></label></div><button class="arrow" id="fr" aria-label="Scroll right"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div>
 <section id="panel">
 <div id="start" class="s"><h1>Bring the color back to your dive photos</h1><p>Water steals the reds and leaves everything blue or green. Resurface puts them back in seconds.</p>
-<div class="go"><label for="file" class="btn main"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500v13M5.5 12h13"/></svg>Choose photos</label><button class="btn" id="try">Edit this example</button></div>
+<div class="go"><label for="file" class="btn main"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500v13M5.5 12h13"/></svg>Choose photos</label><button class="btn teal" id="mine" hidden>Back to your photos</button><button class="btn" id="try">Edit this example</button></div>
 <p class="fine">Free. No account. Your photos never leave your device. The examples were fixed with the same sliders you get.</p></div>
 <div id="edit" class="e">
 <div id="card" class="e"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5c2-2 4-2.6 6-1.3s4 1.6 6 .6 3.5-2 6-1.6"/><path d="M3 15.5c2-2 4-2.6 6-1.3s4 1.6 6 .6 3.5-2 6-1.6"/></svg></span><div><b>Underwater Restore</b><small>Bring back true color and clarity from underwater photos.</small></div></div>
@@ -191,7 +192,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
 <figure id="graphs"><div>Before</div><canvas id="g0" width="960" height="220" role="img" aria-label="Before: red is bunched up at the dark end"></canvas><div>After</div><canvas id="g1" width="960" height="220" role="img" aria-label="After: red reaches across the whole range"></canvas><figcaption>The turtle photo, dark on the left and bright on the right. Red starts out stuck in the shadows, then spreads across.</figcaption></figure></section>
 <section id="know" class="s"><div><h3>Private by design</h3><p>Photos are fixed on your own device. Nothing is uploaded, and there is nothing to sign up for.</p></div><div><h3>Keep your originals</h3><p>Saved copies leave out the date and location, and photos over 16 megapixels come out slightly smaller.</p></div><div><h3>Take it on the boat</h3><p id="add"></p></div></section>
 <section id="contact"><a class="mail" aria-label="Email us at averyfeynman@gmail.com"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg><span>averyfeynman@gmail.com</span></a></section>
-<footer><span id="ver">Version 1.5.2</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span></footer>
+<footer><span id="ver">Version 1.5.3</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span></footer>
 </div>
 <dialog id="pack"><p id="many"></p><button class="btn main" id="go">Save them now</button><button class="btn" id="nogo">Cancel</button></dialog>
 <dialog id="sheet"><p id="how">Press and hold the photo, then choose Save to Photos.</p><img id="out" alt="Your restored photo"><button class="btn main" id="close">Done</button></dialog>
@@ -357,14 +358,17 @@ const later=()=>{if(!frame)frame=requestAnimationFrame(draw)};
 function fit(){if(!cur)return;const S=$("stage"),W=S.clientWidth,H=S.clientHeight,r=cur.px.width/cur.px.height,w=Math.min(W,H*r);
   $("view").style.width=w+"px";$("view").style.height=w/r+"px";zoom(z)}
 let tried=false,sweep=0;const stop=()=>{cancelAnimationFrame(sweep);sweep=0};
-const own=()=>photos.filter(p=>!p.sample),shown=()=>{const o=own();return o.length?o:photos.filter(p=>p.sample)};
+// away: the start screen is showing while the visitor's own photos wait, edits and all
+let away=false,last=null;
+const own=()=>photos.filter(p=>!p.sample),shown=()=>{const o=own();return o.length&&!away?o:photos.filter(p=>p.sample)};
 let want=null;
 function show(p){want=p;if(!p.px){say("Opening",true);reshape(p).then(()=>{if(want===p){say("");show(p)}},()=>{if(want===p){want=cur;say("That example needs a connection the first time.")}});return}
   for(const q of photos)if(q.sample&&q!==p&&q.src!==home0)q.px=null;   // one open example at a time is plenty
+  if(!p.sample){away=false;last=p}
   if(cur&&cur!==p)fade($("view"),.25,200);cur=p;for(const i of["after","before"]){$(i).width=p.px.width;$(i).height=p.px.height}
   $("before").getContext("2d").putImageData(p.px,0,0);for(const k of KEYS)$(k).value=p[k];const mode=p.sample&&!tried?"start":"edit";if(document.body.dataset.mode!==mode){document.body.dataset.mode=mode;scrollTo({top:0,behavior:"instant"})}
   z=1;ox=oy=0;strip();fit();draw();stop();split(solo?0:50)}
-function strip(){const o=own(),n=o.length,list=shown(),at=list.indexOf(cur),el=$("strip");$("all").hidden=$("clear").hidden=n<2;$("drop").hidden=!n;$("alln").textContent=`Save all ${n}`;$("save").classList.toggle("main",n<2);
+function strip(){const o=own(),n=away?0:o.length,list=shown(),at=list.indexOf(cur),el=$("strip");$("all").hidden=$("clear").hidden=n<2;$("drop").hidden=!n;$("mine").hidden=!away;$("mine").textContent=o.length>1?`Back to your ${o.length} photos`:"Back to your photo";$("alln").textContent=`Save all ${n}`;$("save").classList.toggle("main",n<2);
   $("name").textContent=cur.name;$("count").textContent=`${at+1} of ${list.length}`;$("prev").disabled=at<1;$("next").disabled=at>=list.length-1;
   for(const b of el.querySelectorAll("button"))b.remove();
   list.forEach((p,i)=>{const b=document.createElement("button");b.setAttribute("aria-label",(n?"Photo ":"Example ")+(i+1)+": "+p.name);b.setAttribute("aria-pressed",p===cur);b.append(p.tiny);b.onclick=()=>{show(p);say(p.sample?"":HINT)};el.append(b);if(p===cur)requestAnimationFrame(()=>{el.scrollLeft=b.offsetLeft-(el.clientWidth-b.offsetWidth)/2})})}
@@ -403,7 +407,10 @@ for(const el of document.querySelectorAll(".row label,.row output"))el.addEventL
 [...document.querySelectorAll("[data-tab]")].forEach((b,i)=>b.onclick=()=>{if(b.getAttribute("aria-pressed")==="true")return;$("tabs").style.setProperty("--i",i);fade($("rows"),0,180);for(const o of document.querySelectorAll("[data-tab]"))o.setAttribute("aria-pressed",o===b);for(const k of KEYS)$(k).closest(".row").hidden=!TABS[b.dataset.tab].includes(k)});
 $("reset").onclick=()=>{if(!cur)return;Object.assign(cur,ZERO);for(const k of KEYS)$(k).value=cur[k];draw()};
 $("try").onclick=()=>{if(!cur)return;tried=true;show(cur);say("Move a slider, or drag the line to compare.")};
-document.querySelector(".brand").onclick=e=>{e.preventDefault();if(cur&&cur.sample&&tried&&!cut){tried=false;show(cur);say("")}scrollTo(0,0)};   // the logo leads back from an example
+// The logo goes home from anywhere. Nothing is closed: one button brings the photos back as they were.
+document.querySelector(".brand").onclick=e=>{e.preventDefault();if(cut||!cur)return;const p=cur.sample?cur:photos.find(q=>q.sample&&q.px)||photos.find(q=>q.sample);
+  if(p&&document.body.dataset.mode==="edit"){tried=false;away=own().length>0;show(p);say("")}scrollTo(0,0)};
+$("mine").onclick=()=>{const o=own();if(o.length){away=false;show(o.includes(last)?last:o[0]);say(HINT)}};
 const menu=on=>{$("menu").hidden=!on;$("dots").setAttribute("aria-expanded",on)};$("dots").onclick=e=>{e.stopPropagation();menu($("menu").hidden)};
 addEventListener("click",()=>menu(false));addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("menu").hidden){menu(false);$("dots").focus()}else if(cut)endCut(false)}});
 
@@ -432,7 +439,7 @@ $("file").addEventListener("change",async e=>{menu(false);
     try{const p=await add(files[i].name||"photo",u,false);if(!first){first=p;show(p)}else strip()}catch(_){bad++;URL.revokeObjectURL(u)}}
   say(bad?`${bad===1?"One file":bad+" files"} couldn't be opened. Try a JPEG or PNG copy.`:extra?`Opened the first ${files.length}. You can have ${LIMIT} open at a time.`:HINT);loading=false});
 // Let go of a photo's memory, then show whatever is left
-function remove(list){if(busy||loading||cut||!list.length)return;tried=false;const at=own().indexOf(cur);for(const p of list){photos.splice(photos.indexOf(p),1);URL.revokeObjectURL(p.src);p.px=p.raw=null;p.tiny.width=p.tiny.height=0}
+function remove(list){if(busy||loading||cut||!list.length)return;tried=away=false;const at=own().indexOf(cur);for(const p of list){photos.splice(photos.indexOf(p),1);URL.revokeObjectURL(p.src);p.px=p.raw=null;p.tiny.width=p.tiny.height=0}
   const mine=own(),next=photos.includes(cur)?cur:mine[Math.min(mine.length-1,Math.max(0,at))]||photos.find(p=>p.sample&&p.px)||photos.find(p=>p.sample);
   if(next&&!next.px)blank();if(next)show(next);else blank();say(mine.length?HINT:"")}
 // No photo at all (the examples couldn't load): back to the start screen
@@ -440,6 +447,7 @@ function blank(){cur=scratch=null;for(const i of["after","before"]){const c=$(i)
 $("drop").onclick=()=>{if(cur&&!cur.sample)remove([cur])};$("clear").onclick=()=>remove(own());
 
 async function full(p){
+  p={...p};   // the settings at the moment of the tap, even if a slider moves while this is running
   const c=sized(await load(p.src),1e5,MAX,p),x=c.getContext("2d"),T=tab(p),m=mixed(p),w=c.width,h=c.height,fine=p.k||p.x,L=fine&&new Uint8ClampedArray(w*h);
   const rows=async f=>{for(let y=0;y<h;y+=512){if(y)await new Promise(r=>setTimeout(r,0));const d=x.getImageData(0,y,w,Math.min(512,h-y));f(d.data,y);x.putImageData(d,0,y)}};
   await rows((d,y)=>{tone(d,p,T,m);if(fine)bright(d,L,y*w)});if(fine){const o=around(L,w,h,p);await rows((d,y)=>detail(d,w,y,o,p))}
