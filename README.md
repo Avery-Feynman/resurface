@@ -17,6 +17,8 @@ Free, no account, no ads. Photos are processed on your own device and never uplo
 
 To keep it as an app on iPhone, open the link in Safari, tap Share, then **Add to Home Screen**. On Android, choose **Install** or **Add to Home screen** in the browser menu. After that it works offline.
 
+The first page is a slideshow of the examples. It stops as soon as you touch anything, and the round button starts it again. It doesn't start by itself if your device asks for less motion or less data.
+
 ## Help test it
 
 Email hello@feynmanstudio.com about:

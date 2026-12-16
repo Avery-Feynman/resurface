@@ -43,6 +43,8 @@ body:has(#file:focus-visible) label[for=file]{outline:2px solid var(--mint);outl
 #app{display:flex;flex-direction:column}
 #nav,.arrow{display:none}
 #stage{position:relative;display:grid;place-items:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;margin:0 var(--gut);height:min(72vw,50svh);flex:none}
+.rl{position:absolute;z-index:3;width:44px;height:44px;padding:0;border:0;background:none;color:#eceff0;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}.rl[hidden]{display:none}.rl::before{content:"";position:absolute;inset:3px;border-radius:50%;background:#0c171bcc;box-shadow:0 1px 6px #0005}.rl svg{position:relative;width:20px;height:20px}#rp,#rn{top:50%;margin-top:-22px}#rp{left:4px}#rn{right:4px}#rs{right:4px;bottom:4px}#rs .pl,#rs.off .pa{display:none}#rs.off .pl{display:inline}.rl:active::before{transform:scale(.94)}
+#stage.sliding{overflow:hidden}.ghost{position:absolute;pointer-events:none;border-radius:16px}
 #stage.near{touch-action:none}
 #view{position:relative;line-height:0;--x:50%;--tf:none;overflow:hidden;border-radius:16px;cursor:ew-resize}.near #view{cursor:grab}
 #view canvas{display:block;width:100%;height:100%;transform:var(--tf);transform-origin:0 0}
@@ -118,7 +120,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
  #nav{grid-area:nav}#stage,[data-mode=edit] #stage{grid-area:stage;height:auto;min-height:0}#tools,#cutbar{grid-area:tools}#film{grid-area:film}
  #panel{grid-area:panel;overflow-y:auto;padding:14px 18px;border-left:1px solid var(--line);scrollbar-width:none}
  #start{padding:0 0 14px}#start h1{font-size:28px}#start .go{margin-top:14px}#start .fine,#try{display:none}
- [data-mode=start] #edit.e{display:block!important}[data-mode=start] #tools.e{display:flex!important}.cutting #tools.e{display:none!important}[data-mode=start] #acts{display:none}
+ [data-mode=start] :is(#prev,#next){visibility:hidden}[data-mode=start] #edit.e{display:block!important}[data-mode=start] #tools.e{display:flex!important}.cutting #tools.e{display:none!important}[data-mode=start] #acts{display:none}
  #edit{padding:0}#hs{display:none}
  #rows{height:auto;min-height:224px;margin-top:6px}.row{grid-template-columns:22px 1fr auto;gap:0 14px;height:56px;align-content:center}.row label{grid-column:2}.row output{grid-column:3;grid-row:1}.row input{grid-column:2/-1;grid-row:2;height:24px}
  #hb{display:block;width:100%;height:84px;border:1px solid var(--line);border-radius:12px;background:#0b1115}
@@ -153,7 +155,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
 <div id="menu" hidden><label for="file" id="more">Add photos</label><button id="drop">Remove this photo</button><button id="clear">Clear all photos</button><a class="s" href="#why">How it works</a><a class="mail">Contact us</a></div></header>
 <main id="app">
 <div id="nav"><label for="file" class="add"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500v13M5.5 12h13"/></svg></span>Add photos</label><div><button id="prev" aria-label="Previous photo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><span><span id="name"></span><span id="count"></span></span><button id="next" aria-label="Next photo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button></div></div>
-<div id="stage"><div id="view"><canvas id="after" role="img" aria-label="Photo with color restored"></canvas><div id="bw"><canvas id="before" role="img" aria-label="Original photo"></canvas></div>
+<div id="stage"><button class="rl s" id="rp" aria-label="Previous example" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 6-6 6 6 6"/></svg></button><button class="rl s" id="rn" aria-label="Next example" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 6 6 6-6 6"/></svg></button><button class="rl s" id="rs" aria-label="Pause the slideshow" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="pa" d="M9 6.500v11M15 6.500v11"/><path class="pl" d="M8.500 6v12l9-6z"/></svg></button><div id="view"><canvas id="after" role="img" aria-label="Photo with color restored"></canvas><div id="bw"><canvas id="before" role="img" aria-label="Original photo"></canvas></div>
 <span class="tag" id="tb" style="left:12px">Before</span><span class="tag" id="ta" style="right:12px">After</span>
 <div id="bar"><button id="knob" role="slider" aria-label="Compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><svg width="22" height="12" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1 1 7l6 6M17 1l6 6-6 6"/></svg></button></div>
 <div id="cut" role="group" aria-label="Crop area"><button data-h="tl" aria-label="Top left corner"></button><button data-h="tr" aria-label="Top right corner"></button><button data-h="bl" aria-label="Bottom left corner"></button><button data-h="br" aria-label="Bottom right corner"></button></div></div><p id="note" role="status"></p></div>
@@ -192,7 +194,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
 <figure id="graphs"><div>Before</div><canvas id="g0" width="960" height="220" role="img" aria-label="Before: red is bunched up at the dark end"></canvas><div>After</div><canvas id="g1" width="960" height="220" role="img" aria-label="After: red reaches across the whole range"></canvas><figcaption>The turtle photo, dark on the left and bright on the right. Red starts out stuck in the shadows, then spreads across.</figcaption></figure></section>
 <section id="know" class="s"><div><h3>Private by design</h3><p>Photos are fixed on your own device. Nothing is uploaded, and there is nothing to sign up for.</p></div><div><h3>Keep your originals</h3><p>Saved copies leave out the date and location, and photos over 16 megapixels come out slightly smaller.</p></div><div><h3>Take it on the boat</h3><p id="add"></p></div></section>
 <section id="contact"><a class="mail" aria-label="Email us at hello@feynmanstudio.com"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg><span>hello@feynmanstudio.com</span></a></section>
-<footer><span id="ver">Version 1.5.6</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span></footer>
+<footer><span id="ver">Version 1.6.0</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span></footer>
 </div>
 <dialog id="pack"><p id="many"></p><button class="btn main" id="go">Save them now</button><button class="btn" id="nogo">Cancel</button></dialog>
 <dialog id="sheet"><p id="how">Press and hold the photo, then choose Save to Photos.</p><img id="out" alt="Your restored photo"><button class="btn main" id="close">Done</button></dialog>
@@ -286,7 +288,7 @@ function paint(d,T,mix=0){const[r,g,b]=T,n=d.length,k=mix/255;
 
 const $=i=>document.getElementById(i),calm=matchMedia("(prefers-reduced-motion:reduce)"),fade=(el,from,ms)=>{if(!calm.matches&&el.animate)el.animate([{opacity:from},{opacity:1}],{duration:ms,easing:"ease-out"})},MAX=16e6,LIMIT=20,HINT="Drag the line to compare.";
 // Examples open with their own slider settings, all visible and changeable
-const SAMPLES=[["clownfish","Clownfish",{v:60,r:35,k:20,l:8}],["turtle","Green sea turtle",{s:95,w:6,v:60,b:90,k:30}],["coral","Soft coral",{v:50}],["sharks","Blacktip reef sharks",{v:50}],["reef","Reef fish",{v:40}],["tang","Blue tang",{v:50}],["branches","Orange coral",{v:50}],["butterflyfish","Butterflyfish",{v:30}],["anemone","Anemone reef",{v:50}],["hanging","Hanging coral",{s:85,v:55,b:30}],["pillars","Pillar coral",{s:85,v:55,b:30}],["busyreef","Busy reef",{v:50}]];
+const SAMPLES=[["clownfish","Clownfish",{v:60,r:35,k:20,l:8}],["sharks","Blacktip reef sharks",{v:50}],["turtle","Green sea turtle",{s:95,w:6,v:60,b:90,k:30}],["coral","Soft coral",{v:50}],["reef","Reef fish",{v:40}],["tang","Blue tang",{v:50}],["branches","Orange coral",{v:50}],["butterflyfish","Butterflyfish",{v:30}],["anemone","Anemone reef",{v:50}],["hanging","Hanging coral",{s:85,v:55,b:30}],["pillars","Pillar coral",{s:85,v:55,b:30}],["busyreef","Busy reef",{v:50}]];
 const TABS={restore:["s","w","t","l"],adjust:["c","h","d"],color:["v","r","b"],detail:["k","x"]},KEYS=Object.values(TABS).flat(),ZERO=Object.fromEntries(KEYS.map(k=>[k,k==="s"?100:0]));
 const photos=[],home0=SAMPLES[0][0]+".jpg";let cur=null,frame=0,busy=false,loading=false,cut=null;
 
@@ -366,7 +368,7 @@ let want=null;
 function show(p){want=p;if(!p.px){say("Opening",true);reshape(p).then(()=>{if(want===p){say("");show(p)}},()=>{if(want===p){want=cur;say("That example needs a connection the first time.")}});return}
   for(const q of photos)if(q.sample&&q!==p&&q.src!==home0)q.px=null;   // one open example at a time is plenty
   if(!p.sample){away=false;last=p}
-  if(cur&&cur!==p)fade($("view"),.25,200);cur=p;for(const i of["after","before"]){$(i).width=p.px.width;$(i).height=p.px.height}
+  if(cur&&cur!==p&&!sliding)fade($("view"),.25,200);cur=p;for(const i of["after","before"]){$(i).width=p.px.width;$(i).height=p.px.height}
   $("before").getContext("2d").putImageData(p.px,0,0);for(const k of KEYS)$(k).value=p[k];const mode=p.sample&&!tried?"start":"edit";if(document.body.dataset.mode!==mode){document.body.dataset.mode=mode;scrollTo({top:0,behavior:"instant"})}
   z=1;ox=oy=0;strip();fit();draw();stop();split(solo?0:50)}
 function strip(){const o=own(),n=away?0:o.length,list=shown(),at=list.indexOf(cur),el=$("strip");$("all").hidden=$("clear").hidden=n<2;$("drop").hidden=!n;$("mine").hidden=!away;$("mine").textContent=o.length>1?`Back to your ${o.length} photos`:"Back to your photo";$("alln").textContent=`Save all ${n}`;$("save").classList.toggle("main",n<2);
@@ -388,7 +390,7 @@ const STOPS=[1,1.5,2,3,4,6];const glide=()=>{const V=$("view");V.classList.add("
 $("in1").onclick=()=>{glide();zoom(STOPS.find(s=>s>z+.01)||6)};$("out1").onclick=()=>{glide();zoom([...STOPS].reverse().find(s=>s<z-.01)||1)};$("pc").onclick=()=>{glide();zoom(1)};
 const at=e=>{const r=$("view").getBoundingClientRect();split((e.clientX-r.left)/r.width*100)},pts=new Map;let act="",pinch=null;
 const two=()=>{const[a,b]=[...pts.values()],r=$("view").getBoundingClientRect();return{d:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top}};
-$("stage").addEventListener("pointerdown",e=>{if(cut||!cur)return;stop();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{$("stage").setPointerCapture(e.pointerId)}catch(_){}
+$("stage").addEventListener("pointerdown",e=>{if(cut||!cur||sliding)return;stop();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{$("stage").setPointerCapture(e.pointerId)}catch(_){}
   if(pts.size===2){act="pinch";pinch={...two(),z};return}
   const r=$("view").getBoundingClientRect(),near=Math.abs(e.clientX-r.left-r.width*place()/100)<30;act=solo?(z>1?"pan":""):z>1&&!near?"pan":"split";if(act==="split")at(e)});
 $("stage").addEventListener("pointermove",e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o.x,dy=e.clientY-o.y;o.x=e.clientX;o.y=e.clientY;
@@ -410,7 +412,7 @@ $("reset").onclick=()=>{if(!cur)return;Object.assign(cur,ZERO);for(const k of KE
 $("try").onclick=()=>{if(!cur)return;tried=true;show(cur);say("Move a slider, or drag the line to compare.")};
 // The logo goes home from anywhere. Nothing is closed: one button brings the photos back as they were.
 document.querySelector(".brand").onclick=e=>{e.preventDefault();if(cut||!cur)return;const p=cur.sample?cur:photos.find(q=>q.sample&&q.px)||photos.find(q=>q.sample);
-  if(p&&document.body.dataset.mode==="edit"){tried=false;away=own().length>0;show(p);say("")}scrollTo(0,0)};
+  if(p&&document.body.dataset.mode==="edit"){tried=false;away=own().length>0;show(p);say("");reel.touched=false;begin()}scrollTo(0,0)};
 $("mine").onclick=()=>{const o=own();if(o.length){away=false;show(o.includes(last)?last:o[0]);say(HINT)}};
 const menu=on=>{$("menu").hidden=!on;$("dots").setAttribute("aria-expanded",on)};$("dots").onclick=e=>{e.stopPropagation();menu($("menu").hidden)};
 addEventListener("click",()=>menu(false));addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("menu").hidden){menu(false);$("dots").focus()}else if(cut)endCut(false)}});
@@ -483,12 +485,46 @@ const home=matchMedia("(display-mode:standalone)").matches||navigator.standalone
 $("add").textContent=home?"It's on your Home Screen, so it works without signal.":ios?"In Safari, tap Share, then Add to Home Screen. Resurface then opens like an app and works without signal.":"Open your browser's menu and choose Install or Add to Home screen. Resurface then works without signal.";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 for(const a of document.querySelectorAll(".mail"))a.href="mailto:hello@feynmanstudio.com?subject="+encodeURIComponent("Resurface "+$("ver").textContent);
+// Fetch and measure the next example before it is due, so it slides in finished
+const prep=async p=>{if(!p.px)await reshape(p)};
+// The first page is a slideshow of the examples. It runs by itself until somebody touches anything, and the button starts it again.
+const reel={on:false,touched:false,seen:true,moved:-1e9,timer:0,turn:0};
+const nap=ms=>new Promise(ok=>reel.timer=setTimeout(ok,ms));
+function wipeTo(to,ms,wait){stop();const from=place(),t0=performance.now(),go=t=>{const q=Math.min(1,Math.max(0,(t-t0-wait)/ms)),e=q<.5?2*q*q:1-2*(1-q)*(1-q);split(from+(to-from)*e);sweep=q<1?requestAnimationFrame(go):0};sweep=requestAnimationFrame(go)}
+// A still picture of what is on screen, to slide away while the next one comes in
+function ghost(){const V=$("view"),w=V.clientWidth,h=V.clientHeight,k=Math.min(2,devicePixelRatio||1),c=document.createElement("canvas"),x=c.getContext("2d"),at=w*place()/100;c.width=w*k;c.height=h*k;x.scale(k,k);x.imageSmoothingQuality="high";
+  x.drawImage($("after"),0,0,w,h);x.save();x.beginPath();x.rect(0,0,at,h);x.clip();x.drawImage($("before"),0,0,w,h);x.restore();
+  x.fillStyle="#eceff0";x.fillRect(at-1,0,2,h);x.beginPath();x.arc(at,h/2,22,0,7);x.fill();x.strokeStyle="#14282c";x.lineWidth=1.7;x.lineCap=x.lineJoin="round";for(const d of[-1,1]){x.beginPath();x.moveTo(at+d*4,h/2-4);x.lineTo(at+d*8,h/2);x.lineTo(at+d*4,h/2+4);x.stroke()}
+  c.className="ghost";c.style.cssText=`left:${V.offsetLeft}px;top:${V.offsetTop}px;width:${w}px;height:${h}px`;return c}
+let sliding=false;
+async function slide(p,way){if(sliding||p===cur)return;const S=$("stage"),V=$("view"),move=!calm.matches&&V.animate&&z===1&&!solo;sliding=true;stop();
+  try{const g=move?ghost():null;if(g)S.append(g);S.classList.add("sliding");await show(p);if(cur!==p||document.body.dataset.mode!=="start"){g?.remove();return}
+    if(move){const vw=V.clientWidth,side=(S.clientWidth-vw)/2;split(Math.min(88,(vw+side-76)/vw*100));   // clear of the arrow
+      const d=S.clientWidth+16,o={duration:700,easing:"cubic-bezier(.45,.05,.2,1)"};g.animate([{transform:"none"},{transform:`translateX(${-way*d}px)`}],{...o,fill:"forwards"});await V.animate([{transform:`translateX(${way*d}px)`},{transform:"none"}],o).finished.catch(()=>{});g.remove()}}
+  finally{sliding=false;S.classList.remove("sliding");for(const g of S.querySelectorAll(".ghost"))g.remove()}}
+const near1=n=>{const l=shown();return l[(l.indexOf(cur)+n+l.length)%l.length]},idle=()=>reel.seen&&!document.hidden&&!busy&&!loading&&!cut&&performance.now()-reel.moved>2500;
+function knobs(){const many=photos.filter(p=>p.sample).length>1;for(const i of["rp","rn","rs"])$(i).hidden=!many;$("rs").classList.toggle("off",!reel.on);$("rs").setAttribute("aria-label",reel.on?"Pause the slideshow":"Play the slideshow");$("note").setAttribute("aria-live",reel.on?"off":"polite")}
+function rest(){reel.on=false;reel.turn++;clearTimeout(reel.timer);knobs()}
+async function play(first=1200){rest();if(document.body.dataset.mode!=="start"||shown().length<2)return;reel.on=true;knobs();const me=reel.turn,live=()=>reel.on&&me===reel.turn&&document.body.dataset.mode==="start";let wait=first,miss=0;
+  while(live()){await nap(wait);if(!live())return;if(!idle()){wait=700;continue}
+    const p=near1(1+miss);try{await prep(p)}catch(_){if(++miss>=shown().length-1)return rest();wait=300;continue}
+    if(!live())return;if(!idle()){wait=700;continue}miss=0;await slide(p,1);if(!live())return;if(!calm.matches)wipeTo(26,2300,250);wait=4600}}
+// Any touch means the visitor is busy with this photo, so it stays put
+function hold(){reel.touched=true;if(reel.on)rest()}
+$("app").addEventListener("pointerdown",e=>{if(!e.target.closest("#rs"))hold()},true);$("app").addEventListener("keydown",e=>{if(e.key!=="Tab"&&!e.target.closest("#rs"))hold()},true);$("app").addEventListener("focusin",e=>{if(!e.target.closest("#rs")&&e.target.matches(":focus-visible"))hold()});
+$("stage").addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&(e.movementX||e.movementY))reel.moved=performance.now()});
+for(const i of["rp","rn","rs"])$(i).addEventListener("pointerdown",e=>e.stopPropagation());
+const flip=async n=>{if(!cur||sliding||!(!busy&&!loading&&!cut))return;hold();await slide(near1(n),n);if(document.body.dataset.mode==="start"&&!calm.matches&&!act)wipeTo(50,1300,150)};$("rp").onclick=()=>flip(-1);$("rn").onclick=()=>flip(1);
+$("rs").onclick=()=>{if(reel.on)hold();else{reel.touched=false;reel.moved=-1e9;play(250)}};
+if("IntersectionObserver"in window)new IntersectionObserver(e=>{reel.seen=e[e.length-1].intersectionRatio>=.35},{threshold:[0,.35,.7]}).observe($("stage"));
+// Nobody's data or comfort is spent without asking: it waits for the button if the device asks for less motion or less data
+const begin=()=>{knobs();if(!reel.touched&&!calm.matches&&!navigator.connection?.saveData)play(4200)};
 // One opening move: the line sweeps across the example to show what the app does
 (async()=>{const still=calm.matches;
   for(const[f,name,set]of SAMPLES)try{const p=await add(name,f+".jpg",set,cur&&cur.px&&f!==SAMPLES[0][0]?f+"-s.jpg":"");
     if(f==="turtle"){hist($("g0"),p.raw.data);hist($("g1"),cook(p.raw,p).data)}
     if(cur){if(cur.sample&&!cut)strip();continue}
     show(p);if(!still){const t0=performance.now(),go=t=>{const q=Math.min(1,Math.max(0,(t-t0-350)/1500)),e=1-Math.pow(1-q,3);split(94-44*e);sweep=q<1?requestAnimationFrame(go):0};split(94);sweep=requestAnimationFrame(go)}
-  }catch(_){if(f==="turtle")$("graphs").hidden=true}})();
+  }catch(_){if(f==="turtle")$("graphs").hidden=true}begin()})();
 }
 </script></body></html>
