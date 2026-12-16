@@ -55,6 +55,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 #w::-webkit-slider-runnable-track,#t::-webkit-slider-runnable-track{background:var(--g)}#w::-moz-range-track,#t::-moz-range-track{background:var(--g)}
 .acts{display:flex;gap:10px;margin-top:8px}
 #save{flex:1;background:var(--coral);color:#2b0500}#save:disabled{opacity:.6}
+#all{width:100%;margin-top:10px;background:none;border:2px solid var(--coral)}#all:disabled{opacity:.6}
 #reset{background:none;border:2px solid var(--line)}
 h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 .band{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;margin-top:10px;font-size:15px}
@@ -73,10 +74,11 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 <div class="row"><label for="t">Tint</label><input id="t" type="range" min="-100" max="100" value="0" aria-label="Tint, from green to pink"><output id="to">0</output></div>
 <div class="row"><label for="l">Light</label><input id="l" type="range" min="-100" max="100" value="0"><output id="lo">0</output></div>
 <div class="acts"><button id="reset">Reset</button><button id="save">Save photo</button></div>
+<button id="all" hidden>Save all</button>
 </div>
 <div id="why"><h2>What the water left in this photo</h2><p>Each bar is the part of the scale that color still used. Resurface stretches it back out to fill the whole width.</p>
 <div id="bands"></div></div>
-<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.3.0</p></div>
+<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.4.0</p></div>
 </section>
 </main>
 <style>
@@ -84,11 +86,18 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 #sheet::backdrop{background:#021c20e6}#sheet img{display:block;max-width:100%;max-height:60vh;margin:12px auto;border-radius:6px;-webkit-touch-callout:default}
 #sheet p{margin:0}#close{width:100%;background:var(--ink);color:#042a30}
 </style>
+<style>#pack{border:0;padding:20px;background:var(--bg);color:var(--ink);border-radius:14px;width:min(92vw,420px)}#pack::backdrop{background:#021c20e6}#pack p{margin:0 0 16px;font-size:19px}#pack button{width:100%}#go{background:var(--coral);color:#2b0500;margin-bottom:10px}#nogo{background:none;border:2px solid var(--line)}</style>
+<dialog id="pack"><p id="many"></p><button id="go">Save them now</button><button id="nogo">Cancel</button></dialog>
 <dialog id="sheet"><p id="how">Press and hold the photo, then choose Save to Photos.</p><img id="out" alt="Your restored photo"><button id="close">Done</button></dialog>
 <script>
 {
 // Look at a small RGBA copy of the photo and work out how to stretch each colour.
-function analyse(d,w,h){
+// How much red is missing (0 = fine, 1 = almost none)
+function missing(d){let r=0,t=0,q=0;for(let i=0;i<d.length;i+=4){r+=d[i];t+=d[i+1];q+=d[i+2]}return Math.min(1,Math.max(0,(.5-r/Math.max(t,q,1))/.4))*.2}
+// Rebuild missing red from the detail green and blue share
+function rebuild(r,g,b,m){return r+m*Math.min(g,b)*(255-r)/255}
+function analyse(src,w,h){
+  const mix=missing(src),d=new Uint8ClampedArray(src);if(mix)for(let i=0;i<d.length;i+=4)d[i]=rebuild(d[i],d[i+1],d[i+2],mix);
   const n=w*h,H=[0,1,2].map(()=>new Float64Array(256)),F=[0,1,2].map(()=>new Float64Array(256)),wr=new Float64Array(256);
   let water=0,fg=0;const R=new Float64Array(256);let rn=0;const pale=[];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -102,7 +111,7 @@ function analyse(d,w,h){
     else{fg++;F[0][r]++;F[1][g]++;F[2][b]++}
   }
   const pct=(a,t,p)=>{let s=0,k=t*p;for(let i=0;i<256;i++){s+=a[i];if(s>=k&&s>0)return i}return 255};
-  const lo=[],hi=[];
+  const lo=[],hi=[],raw=new Float64Array(256);for(let i=0;i<src.length;i+=4)raw[src[i]]++;
   for(let c=0;c<3;c++){lo[c]=pct(H[c],n,.002);hi[c]=pct(H[c],n,.997)}
   if(rn>n*.5)hi[0]=Math.min(hi[0],pct(R,rn,.998));
   // Keep open water blue instead of purple: let its red sink a little
@@ -140,7 +149,7 @@ function analyse(d,w,h){
       set(1-(1-a)*Math.min(1,Math.max(0,(pale.length/n-.004)/.016)))}          // a few pale coral tips shouldn't steer the whole photo
     else set(1);
   }
-  return{lo,hi,gam,water:share};
+  return{lo,hi,gam,water:share,mix,seen:[pct(raw,n,.002),pct(raw,n,.997)]};
 }
 // Straight up to 85%, then roll off so bright spots keep some detail instead of cutting to white
 const KNEE=.85;
@@ -155,7 +164,7 @@ function tables(a,strength,warmth,light,tint=0){
     for(let i=0;i<256;i++){const v=Math.pow(toe((i-lo)/(hi-lo),-lo/(hi-lo),c?.1:.2),g),m=Math.pow((255-lo)/(hi-lo),g);T[i]=Math.round(255*soft(v,m))}
     return T});
 }
-function paint(d,T){const[r,g,b]=T;for(let i=0;i<d.length;i+=4){d[i]=r[d[i]];d[i+1]=g[d[i+1]];d[i+2]=b[d[i+2]]}}
+function paint(d,T,m=0){const[r,g,b]=T;for(let i=0;i<d.length;i+=4){d[i]=r[m?Math.min(255,Math.round(rebuild(d[i],d[i+1],d[i+2],m))):d[i]];d[i+1]=g[d[i+1]];d[i+2]=b[d[i+2]]}}
 
 const $=i=>document.getElementById(i),SAMPLE="sample.jpg",MAX=16e6,HINT="Drag the line to compare. Your photos stay on this device.";
 const photos=[];let cur=null,frame=0,busy=false;
@@ -170,10 +179,10 @@ async function add(name,src,sample){
   const t=tiny.getContext("2d").getImageData(0,0,tiny.width,tiny.height);
   const p={name,src,sample,view,tiny,fix:analyse(t.data,tiny.width,tiny.height),s:100,w:0,t:0,l:0,big:img.naturalWidth*img.naturalHeight>MAX};
   p.px=view.getContext("2d").getImageData(0,0,view.width,view.height);photos.push(p);return p}
-const tab=p=>tables(p.fix,p.s/100,p.w/100,p.l/100,p.t/100);
+const mixed=p=>p.fix.mix*Math.min(1,p.s/100),tab=p=>tables(p.fix,p.s/100,p.w/100,p.l/100,p.t/100);
 
 function draw(){frame=0;if(!cur)return;
-  const d=new ImageData(new Uint8ClampedArray(cur.px.data),cur.px.width,cur.px.height);paint(d.data,tab(cur));
+  const d=new ImageData(new Uint8ClampedArray(cur.px.data),cur.px.width,cur.px.height);paint(d.data,tab(cur),mixed(cur));
   $("after").getContext("2d").putImageData(d,0,0);for(const k of"swtl")$(k+"o").textContent=cur[k]}
 const later=()=>{if(!frame)frame=requestAnimationFrame(draw)};
 function fit(){if(!cur)return;const W=$("stage").clientWidth,H=Math.max(260,innerHeight*.56),r=cur.px.width/cur.px.height,w=Math.min(W,H*r);
@@ -181,9 +190,9 @@ function fit(){if(!cur)return;const W=$("stage").clientWidth,H=Math.max(260,inne
 function show(p){cur=p;for(const i of["after","before"]){$(i).width=p.px.width;$(i).height=p.px.height}
   $("before").getContext("2d").drawImage(p.view,0,0);for(const k of"swtl")$(k).value=p[k];fit();draw();split(50);
   const col=["#ff6b57","#4fcf8e","#5aa9ff"];
-  $("bands").innerHTML=["Red","Green","Blue"].map((n,c)=>`<div class="band"><span>${n}</span><div class="track" role="img" aria-label="${n} used ${Math.round(p.fix.lo[c])} to ${Math.round(p.fix.hi[c])} of 255"><i style="left:${p.fix.lo[c]/2.55}%;right:${100-p.fix.hi[c]/2.55}%;background:${col[c]}"></i></div></div>`).join("");
+  $("bands").innerHTML=["Red","Green","Blue"].map((n,c)=>[n,c,c?p.fix.lo[c]:p.fix.seen[0],c?p.fix.hi[c]:p.fix.seen[1]]).map(([n,c,a,z])=>`<div class="band"><span>${n}</span><div class="track" role="img" aria-label="${n} used ${Math.round(a)} to ${Math.round(z)} of 255"><i style="left:${a/2.55}%;right:${100-z/2.55}%;background:${col[c]}"></i></div></div>`).join("");
   strip()}
-function strip(){const own=photos.filter(p=>!p.sample),s=$("strip");s.hidden=own.length<2;s.textContent="";
+function strip(){const own=photos.filter(p=>!p.sample),s=$("strip");s.hidden=$("all").hidden=own.length<2;$("all").textContent=`Save all ${own.length} photos`;s.textContent="";
   own.forEach((p,i)=>{const b=document.createElement("button");b.setAttribute("aria-label","Photo "+(i+1));b.setAttribute("aria-pressed",p===cur);b.append(p.tiny);b.onclick=()=>{show(p);say(HINT)};s.append(b)})}
 const say=t=>{$("note").textContent=t};
 
@@ -205,8 +214,8 @@ $("file").addEventListener("change",async e=>{
   say(bad?`${bad===1?"One file":bad+" files"} couldn't be opened. Try a JPEG or PNG copy.`:HINT)});
 
 async function full(p){
-  const c=sized(await load(p.src),1e5,MAX),x=c.getContext("2d"),T=tab(p);
-  for(let y=0;y<c.height;y+=512){const d=x.getImageData(0,y,c.width,Math.min(512,c.height-y));paint(d.data,T);x.putImageData(d,0,y)}
+  const c=sized(await load(p.src),1e5,MAX),x=c.getContext("2d"),T=tab(p),m=mixed(p);
+  for(let y=0;y<c.height;y+=512){const d=x.getImageData(0,y,c.width,Math.min(512,c.height-y));paint(d.data,T,m);x.putImageData(d,0,y)}
   const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.94));const size=[c.width,c.height];c.width=c.height=1;if(!b)throw new Error("make");return{b,size}}
 function hold(b){const u=URL.createObjectURL(b);$("out").src=u;$("sheet").showModal();$("sheet").onclose=()=>{$("out").removeAttribute("src");URL.revokeObjectURL(u)}}
 $("close").onclick=()=>$("sheet").close();
@@ -220,6 +229,18 @@ $("save").onclick=async()=>{if(busy||!cur)return;busy=true;$("save").disabled=tr
     else{const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);say("Saved at "+done)}
   }catch(e){say("That photo was too big for this device to finish. Close other apps and try again.")}
   busy=false;$("save").disabled=false};
+// Save all: make every photo first, then save on a fresh tap (phones only allow sharing right after a tap)
+let ready=[];
+$("all").onclick=async()=>{if(busy)return;busy=true;$("save").disabled=$("all").disabled=true;ready=[];const own=photos.filter(p=>!p.sample),names=new Set;let bad=0;
+  for(let i=0;i<own.length;i++){say(`Making ${i+1} of ${own.length}`);
+    try{const{b}=await full(own[i]),base=own[i].name.replace(/\.[^.]*$/,"").replace(/[^\w\- ]+/g,"_")+"_resurfaced";let n=base,k=2;while(names.has(n))n=base+"_"+k++;names.add(n);ready.push(new File([b],n+".jpg",{type:"image/jpeg"}))}catch(_){bad++}}
+  busy=false;$("save").disabled=$("all").disabled=false;say("");if(!ready.length)return say("Those photos couldn't be made. Close other apps and try again.");
+  $("many").textContent=`${ready.length} photo${ready.length===1?" is":"s are"} ready.`+(bad?` ${bad} couldn't be made.`:"");$("pack").showModal()};
+$("go").onclick=async()=>{const touch=matchMedia("(pointer:coarse)").matches;
+  if(touch&&navigator.canShare?.({files:ready})){try{await navigator.share({files:ready});$("pack").close();say("Done. The copies leave out date and location.")}catch(e){$("many").textContent=e.name==="AbortError"?"Not saved. You can try again.":"Your phone couldn't take them all at once. Save them one at a time instead."}return}
+  for(const f of ready){const l=document.createElement("a");l.href=URL.createObjectURL(f);l.download=f.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);await new Promise(r=>setTimeout(r,300))}
+  $("pack").close();say("Saved. If only one arrived, allow multiple downloads in your browser.")};
+$("nogo").onclick=()=>$("pack").close();$("pack").onclose=()=>{ready=[]};
 const ro=new ResizeObserver(fit);ro.observe($("stage"));addEventListener("resize",fit);
 const home=matchMedia("(display-mode:standalone)").matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 $("add").textContent=home?"Works offline once it has been opened.":ios?"To keep it as an app: tap Share in Safari, then Add to Home Screen. It then works offline.":"To keep it as an app: open your browser's menu and choose Install or Add to Home screen. It then works offline.";

@@ -13,7 +13,7 @@ Free, no account, no ads. Photos are processed on your own device and never uplo
 1. Tap **Choose photos** and pick up to 20 underwater photos.
 2. Drag the line to compare before and after.
 3. Adjust Strength, Warmth, Tint or Light if you like. Tint moves between green and pink, which helps with green lake water.
-4. Tap **Save photo**.
+4. Tap **Save photo**, or **Save all** if you opened several.
 
 To keep it as an app on iPhone, open the link in Safari, tap Share, then **Add to Home Screen**. On Android, choose **Install** or **Add to Home screen** in the browser menu. After that it works offline.
 
@@ -28,7 +28,7 @@ Issues are public, so only attach photos you're happy for anyone to see.
 
 ## How it works
 
-Water absorbs red light first, which squeezes each color into a narrow part of the scale. Resurface measures the part that red, green and blue still use in each photo and stretches each one back out. It also finds open water and keeps it blue, and gently balances the reef, sand and fish towards neutral. Things that were already nearly white stay white, bright spots fade out softly instead of cutting to pure white, and a color that is almost missing is not boosted into noise. There is no AI model involved.
+Water absorbs red light first, which squeezes each color into a narrow part of the scale. Resurface measures the part that red, green and blue still use in each photo and stretches each one back out. It also finds open water and keeps it blue, and gently balances the reef, sand and fish towards neutral. Things that were already nearly white stay white, bright spots fade out softly instead of cutting to pure white, and a color that is almost missing is not boosted into noise. When red is nearly gone, it is rebuilt from the detail that green and blue still share. There is no AI model involved.
 
 ## Limits
 
