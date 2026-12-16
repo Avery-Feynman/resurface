@@ -2,7 +2,7 @@
 
 Brings natural color back to blue or green underwater photos.
 
-**Try it: https://avery-feynman.github.io/resurface/**
+**Try it: https://resurface.feynmanstudio.com/**
 
 Free, no account, no ads. Photos are processed on your own device and never uploaded.
 
