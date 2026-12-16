@@ -12,7 +12,7 @@ Free, no account, no ads. Photos are processed on your own device and never uplo
 
 1. Tap **Choose photos** and pick up to 20 underwater photos.
 2. Drag the line to compare before and after.
-3. Adjust Strength, Warmth or Light if you like.
+3. Adjust Strength, Warmth, Tint or Light if you like. Tint moves between green and pink, which helps with green lake water.
 4. Tap **Save photo**.
 
 To keep it as an app on iPhone, open the link in Safari, tap Share, then **Add to Home Screen**. On Android, choose **Install** or **Add to Home screen** in the browser menu. After that it works offline.
