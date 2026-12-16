@@ -78,7 +78,7 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 </div>
 <div id="why"><h2>What the water left in this photo</h2><p>Each bar is the part of the scale that color still used. Resurface stretches it back out to fill the whole width.</p>
 <div id="bands"></div></div>
-<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.4.0</p></div>
+<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.4.1</p></div>
 </section>
 </main>
 <style>
@@ -92,7 +92,7 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 <script>
 {
 // Look at a small RGBA copy of the photo and work out how to stretch each colour.
-// How much red is missing (0 = fine, 1 = almost none)
+// How much red to rebuild: 0 when red is fine, up to 0.2 when almost none is left
 function missing(d){let r=0,t=0,q=0;for(let i=0;i<d.length;i+=4){r+=d[i];t+=d[i+1];q+=d[i+2]}return Math.min(1,Math.max(0,(.5-r/Math.max(t,q,1))/.4))*.2}
 // Rebuild missing red from the detail green and blue share
 function rebuild(r,g,b,m){return r+m*Math.min(g,b)*(255-r)/255}
@@ -154,17 +154,20 @@ function analyse(src,w,h){
 // Straight up to 85%, then roll off so bright spots keep some detail instead of cutting to white
 const KNEE=.85;
 // Ease into black instead of cutting off, so dark red detail survives. m is where pure black lands.
-function toe(x,m,t){if(m>=0)return Math.max(0,x);const f=x=>x>=t?x:t*Math.exp((x-t)/t),b=f(m);return Math.max(0,x>=t?x:(f(x)-b)*t/(t-b))}
+function toe(x,m,t){if(m>=0||x>=t)return Math.max(0,x);return t*Math.pow(Math.max(0,x-m)/(t-m),1-m/t)}
 function soft(v,m){if(v<=KNEE||m<=1.001)return Math.min(1,v);const x=(v-KNEE)/(1-KNEE),M=(m-KNEE)/(1-KNEE);return KNEE+(1-KNEE)*Math.min(1,x*(1+x/(M*M))/(1+x))}
 // One lookup table per colour. strength 0..1.3, the rest -1..1 (tint: + takes green out, - puts it back)
 function tables(a,strength,warmth,light,tint=0){
   return[0,1,2].map(c=>{
     const T=new Uint8ClampedArray(256),lo=a.lo[c]*strength,hi=Math.max(lo+30,255-(255-a.hi[c])*strength);
     const g=Math.pow(a.gam[c],strength)*Math.pow(2,-light*.8)*Math.pow(2,(c==0?-1:c==2?1:0)*warmth*.45)*Math.pow(2,(c==1?.5:-.2)*tint);
-    for(let i=0;i<256;i++){const v=Math.pow(toe((i-lo)/(hi-lo),-lo/(hi-lo),c?.1:.2),g),m=Math.pow((255-lo)/(hi-lo),g);T[i]=Math.round(255*soft(v,m))}
+    const m=Math.pow((255-lo)/(hi-lo),g);
+    for(let i=0;i<256;i++)T[i]=Math.round(255*soft(Math.pow(toe((i-lo)/(hi-lo),-lo/(hi-lo),c?.1:.2),g),m));
     return T});
 }
-function paint(d,T,m=0){const[r,g,b]=T;for(let i=0;i<d.length;i+=4){d[i]=r[m?Math.min(255,Math.round(rebuild(d[i],d[i+1],d[i+2],m))):d[i]];d[i+1]=g[d[i+1]];d[i+2]=b[d[i+2]]}}
+function paint(d,T,mix=0){const[r,g,b]=T,n=d.length,k=mix/255;
+  if(k)for(let i=0;i<n;i+=4){const R=d[i],G=d[i+1],B=d[i+2];d[i]=r[(R+k*(G<B?G:B)*(255-R)+.5)|0];d[i+1]=g[G];d[i+2]=b[B]}
+  else for(let i=0;i<n;i+=4){d[i]=r[d[i]];d[i+1]=g[d[i+1]];d[i+2]=b[d[i+2]]}}
 
 const $=i=>document.getElementById(i),SAMPLE="sample.jpg",MAX=16e6,HINT="Drag the line to compare. Your photos stay on this device.";
 const photos=[];let cur=null,frame=0,busy=false;
@@ -177,8 +180,9 @@ function sized(img,maxSide,maxArea){
 async function add(name,src,sample){
   const img=await load(src),view=sized(img,1400,2e6),tiny=sized(img,320,1e5);
   const t=tiny.getContext("2d").getImageData(0,0,tiny.width,tiny.height);
-  const p={name,src,sample,view,tiny,fix:analyse(t.data,tiny.width,tiny.height),s:100,w:0,t:0,l:0,big:img.naturalWidth*img.naturalHeight>MAX};
-  p.px=view.getContext("2d").getImageData(0,0,view.width,view.height);photos.push(p);return p}
+  const p={name,src,sample,tiny,fix:analyse(t.data,tiny.width,tiny.height),s:100,w:0,t:0,l:0,big:img.naturalWidth*img.naturalHeight>MAX};
+  p.px=view.getContext("2d").getImageData(0,0,view.width,view.height);view.width=view.height=0;   // keep one copy per photo, not two
+  photos.push(p);return p}
 const mixed=p=>p.fix.mix*Math.min(1,p.s/100),tab=p=>tables(p.fix,p.s/100,p.w/100,p.l/100,p.t/100);
 
 function draw(){frame=0;if(!cur)return;
@@ -188,7 +192,7 @@ const later=()=>{if(!frame)frame=requestAnimationFrame(draw)};
 function fit(){if(!cur)return;const W=$("stage").clientWidth,H=Math.max(260,innerHeight*.56),r=cur.px.width/cur.px.height,w=Math.min(W,H*r);
   $("view").style.width=w+"px";$("view").style.height=w/r+"px"}
 function show(p){cur=p;for(const i of["after","before"]){$(i).width=p.px.width;$(i).height=p.px.height}
-  $("before").getContext("2d").drawImage(p.view,0,0);for(const k of"swtl")$(k).value=p[k];fit();draw();split(50);
+  $("before").getContext("2d").putImageData(p.px,0,0);for(const k of"swtl")$(k).value=p[k];fit();draw();split(50);
   const col=["#ff6b57","#4fcf8e","#5aa9ff"];
   $("bands").innerHTML=["Red","Green","Blue"].map((n,c)=>[n,c,c?p.fix.lo[c]:p.fix.seen[0],c?p.fix.hi[c]:p.fix.seen[1]]).map(([n,c,a,z])=>`<div class="band"><span>${n}</span><div class="track" role="img" aria-label="${n} used ${Math.round(a)} to ${Math.round(z)} of 255"><i style="left:${a/2.55}%;right:${100-z/2.55}%;background:${col[c]}"></i></div></div>`).join("");
   strip()}
@@ -219,7 +223,7 @@ async function full(p){
   const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.94));const size=[c.width,c.height];c.width=c.height=1;if(!b)throw new Error("make");return{b,size}}
 function hold(b){const u=URL.createObjectURL(b);$("out").src=u;$("sheet").showModal();$("sheet").onclose=()=>{$("out").removeAttribute("src");URL.revokeObjectURL(u)}}
 $("close").onclick=()=>$("sheet").close();
-$("save").onclick=async()=>{if(busy||!cur)return;busy=true;$("save").disabled=true;say("Making your full-size photo");const p=cur;
+$("save").onclick=async()=>{if(busy||!cur)return;busy=true;$("save").disabled=$("all").disabled=true;say("Making your full-size photo");const p=cur;
   try{const{b,size}=await full(p),filename=p.name.replace(/\.[^.]*$/,"").replace(/[^\w\- ]+/g,"_")+"_resurfaced.jpg";
     const done=`${size[0]} × ${size[1]}${p.big?", slightly smaller than the original":""}. The copy leaves out date and location.`;
     const file=new File([b],filename,{type:"image/jpeg"}),touch=matchMedia("(pointer:coarse)").matches;
@@ -228,7 +232,7 @@ $("save").onclick=async()=>{if(busy||!cur)return;busy=true;$("save").disabled=tr
       catch(e){if(e.name==="AbortError")say("Not saved.");else{hold(b);say("")}}}      // the tap expired while a big photo was being made
     else{const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=filename;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);say("Saved at "+done)}
   }catch(e){say("That photo was too big for this device to finish. Close other apps and try again.")}
-  busy=false;$("save").disabled=false};
+  busy=false;$("save").disabled=$("all").disabled=false};
 // Save all: make every photo first, then save on a fresh tap (phones only allow sharing right after a tap)
 let ready=[];
 $("all").onclick=async()=>{if(busy)return;busy=true;$("save").disabled=$("all").disabled=true;ready=[];const own=photos.filter(p=>!p.sample),names=new Set;let bad=0;
@@ -236,11 +240,12 @@ $("all").onclick=async()=>{if(busy)return;busy=true;$("save").disabled=$("all").
     try{const{b}=await full(own[i]),base=own[i].name.replace(/\.[^.]*$/,"").replace(/[^\w\- ]+/g,"_")+"_resurfaced";let n=base,k=2;while(names.has(n))n=base+"_"+k++;names.add(n);ready.push(new File([b],n+".jpg",{type:"image/jpeg"}))}catch(_){bad++}}
   busy=false;$("save").disabled=$("all").disabled=false;say("");if(!ready.length)return say("Those photos couldn't be made. Close other apps and try again.");
   $("many").textContent=`${ready.length} photo${ready.length===1?" is":"s are"} ready.`+(bad?` ${bad} couldn't be made.`:"");$("pack").showModal()};
-$("go").onclick=async()=>{const touch=matchMedia("(pointer:coarse)").matches;
-  if(touch&&navigator.canShare?.({files:ready})){try{await navigator.share({files:ready});$("pack").close();say("Done. The copies leave out date and location.")}catch(e){$("many").textContent=e.name==="AbortError"?"Not saved. You can try again.":"Your phone couldn't take them all at once. Save them one at a time instead."}return}
-  for(const f of ready){const l=document.createElement("a");l.href=URL.createObjectURL(f);l.download=f.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);await new Promise(r=>setTimeout(r,300))}
-  $("pack").close();say("Saved. If only one arrived, allow multiple downloads in your browser.")};
-$("nogo").onclick=()=>$("pack").close();$("pack").onclose=()=>{ready=[]};
+$("go").onclick=async()=>{if($("go").disabled)return;$("go").disabled=true;const batch=ready,open=()=>$("pack").open&&ready===batch;   // one tap, one save
+  const touch=matchMedia("(pointer:coarse)").matches;
+  if(touch&&navigator.canShare?.({files:ready})){try{await navigator.share({files:ready});$("pack").close();say("Done. The copies leave out date and location.")}catch(e){$("many").textContent=e.name==="AbortError"?"Not saved. You can try again.":"Your phone couldn't take them all at once. Save them one at a time instead."}$("go").disabled=false;return}
+  let sent=0;for(const f of batch){if(!open())break;sent++;const l=document.createElement("a");l.href=URL.createObjectURL(f);l.download=f.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),6e4);await new Promise(r=>setTimeout(r,300))}
+  if(sent<batch.length)return say(`Stopped after ${sent} of ${batch.length}.`);$("pack").close();say("Saved. If only one arrived, allow multiple downloads in your browser.")};
+$("nogo").onclick=()=>$("pack").close();$("pack").onclose=()=>{ready=[];$("go").disabled=false};
 const ro=new ResizeObserver(fit);ro.observe($("stage"));addEventListener("resize",fit);
 const home=matchMedia("(display-mode:standalone)").matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 $("add").textContent=home?"Works offline once it has been opened.":ios?"To keep it as an app: tap Share in Safari, then Add to Home Screen. It then works offline.":"To keep it as an app: open your browser's menu and choose Install or Add to Home screen. It then works offline.";
