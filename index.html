@@ -42,6 +42,7 @@ main{max-width:1240px;margin:auto}
 #strip button{flex:none;width:60px;height:60px;min-height:0;padding:0;border-radius:8px;overflow:hidden;border:3px solid transparent;background:var(--deep)}
 #strip button[aria-pressed=true]{border-color:var(--coral)}
 #strip canvas{width:100%;height:100%;object-fit:cover;display:block}
+#tidy{display:flex;gap:8px 20px;flex-wrap:wrap;padding:4px 16px 0}#tidy button{background:none;padding:0;min-height:44px;font-size:15px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}#tidy button:disabled{opacity:.5}
 #panel{display:grid;gap:14px 40px;padding:14px 16px 28px}
 #note{margin:0;color:var(--soft);font-size:15px;min-height:1.5em}
 .row{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;align-items:center;gap:12px;min-height:44px}
@@ -66,6 +67,7 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 @media(min-width:820px){#panel{grid-template-columns:1.2fr 1fr;padding-top:22px}#note,#foot{grid-column:1/-1}}
 </style>
 <div id="strip" aria-label="Your photos" hidden></div>
+<div id="tidy" hidden><button id="drop">Remove this photo</button><button id="clear">Clear all</button></div>
 <section id="panel">
 <p id="note" role="status">Example photo: NOAA, public domain. Choose one of yours to start.</p>
 <div>
@@ -78,7 +80,7 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 </div>
 <div id="why"><h2>What the water left in this photo</h2><p>Each bar is the part of the scale that color still used. Resurface stretches it back out to fill the whole width.</p>
 <div id="bands"></div></div>
-<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.4.1</p></div>
+<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.4.2</p></div>
 </section>
 </main>
 <style>
@@ -169,8 +171,8 @@ function paint(d,T,mix=0){const[r,g,b]=T,n=d.length,k=mix/255;
   if(k)for(let i=0;i<n;i+=4){const R=d[i],G=d[i+1],B=d[i+2];d[i]=r[(R+k*(G<B?G:B)*(255-R)+.5)|0];d[i+1]=g[G];d[i+2]=b[B]}
   else for(let i=0;i<n;i+=4){d[i]=r[d[i]];d[i+1]=g[d[i+1]];d[i+2]=b[d[i+2]]}}
 
-const $=i=>document.getElementById(i),SAMPLE="sample.jpg",MAX=16e6,HINT="Drag the line to compare. Your photos stay on this device.";
-const photos=[];let cur=null,frame=0,busy=false;
+const $=i=>document.getElementById(i),SAMPLE="sample.jpg",MAX=16e6,LIMIT=20,HINT="Drag the line to compare. Your photos stay on this device.";
+const photos=[];let cur=null,frame=0,busy=false,loading=false;
 
 const load=src=>new Promise((ok,no)=>{const m=new Image;m.onload=()=>ok(m);m.onerror=()=>no(new Error("open"));m.src=src});
 function sized(img,maxSide,maxArea){
@@ -196,7 +198,7 @@ function show(p){cur=p;for(const i of["after","before"]){$(i).width=p.px.width;$
   const col=["#ff6b57","#4fcf8e","#5aa9ff"];
   $("bands").innerHTML=["Red","Green","Blue"].map((n,c)=>[n,c,c?p.fix.lo[c]:p.fix.seen[0],c?p.fix.hi[c]:p.fix.seen[1]]).map(([n,c,a,z])=>`<div class="band"><span>${n}</span><div class="track" role="img" aria-label="${n} used ${Math.round(a)} to ${Math.round(z)} of 255"><i style="left:${a/2.55}%;right:${100-z/2.55}%;background:${col[c]}"></i></div></div>`).join("");
   strip()}
-function strip(){const own=photos.filter(p=>!p.sample),s=$("strip");s.hidden=$("all").hidden=own.length<2;$("all").textContent=`Save all ${own.length} photos`;s.textContent="";
+function strip(){const own=photos.filter(p=>!p.sample),s=$("strip");s.hidden=$("all").hidden=$("clear").hidden=own.length<2;$("tidy").hidden=!own.length;$("all").textContent=`Save all ${own.length} photos`;s.textContent="";
   own.forEach((p,i)=>{const b=document.createElement("button");b.setAttribute("aria-label","Photo "+(i+1));b.setAttribute("aria-pressed",p===cur);b.append(p.tiny);b.onclick=()=>{show(p);say(HINT)};s.append(b)})}
 const say=t=>{$("note").textContent=t};
 
@@ -211,11 +213,16 @@ for(const k of"swtl")$(k).addEventListener("input",()=>{cur[k]=+$(k).value;later
 $("reset").onclick=()=>{cur.s=100;cur.w=cur.t=cur.l=0;for(const k of"swtl")$(k).value=cur[k];draw()};
 
 $("file").addEventListener("change",async e=>{
-  const files=[...e.target.files].slice(0,20);e.target.value="";if(!files.length)return;let first=null,bad=0;
+  const room=LIMIT-photos.filter(p=>!p.sample).length,picked=[...e.target.files],files=picked.slice(0,Math.max(0,room)),extra=picked.length-files.length;e.target.value="";if(!picked.length||loading)return;
+  if(!files.length)return say(`You already have ${LIMIT} photos open. Save them, then clear them to make room.`);let first=null,bad=0;loading=true;
   for(let i=0;i<files.length;i++){say(files.length>1?`Opening ${i+1} of ${files.length}`:"Opening your photo");
     const u=URL.createObjectURL(files[i]);
     try{const p=await add(files[i].name||"photo",u,false);if(!first){first=p;show(p)}else strip()}catch(_){bad++;URL.revokeObjectURL(u)}}
-  say(bad?`${bad===1?"One file":bad+" files"} couldn't be opened. Try a JPEG or PNG copy.`:HINT)});
+  say(bad?`${bad===1?"One file":bad+" files"} couldn't be opened. Try a JPEG or PNG copy.`:extra?`Opened the first ${files.length}. You can have ${LIMIT} open at a time.`:HINT);loading=false});
+// Let go of a photo's memory, then show whatever is left
+function remove(list){if(busy||loading||!list.length)return;const at=Math.max(0,photos.indexOf(cur));for(const p of list){photos.splice(photos.indexOf(p),1);URL.revokeObjectURL(p.src);p.px=null;p.tiny.width=p.tiny.height=0}
+  const own=photos.filter(p=>!p.sample);show(photos.includes(cur)?cur:own.length?own[Math.min(own.length-1,Math.max(0,at-(photos.length-own.length)))]:photos[0]);say(own.length?HINT:"Choose photos to start again.")}
+$("drop").onclick=()=>{if(cur&&!cur.sample)remove([cur])};$("clear").onclick=()=>remove(photos.filter(p=>!p.sample));
 
 async function full(p){
   const c=sized(await load(p.src),1e5,MAX),x=c.getContext("2d"),T=tab(p),m=mixed(p);
@@ -235,7 +242,7 @@ $("save").onclick=async()=>{if(busy||!cur)return;busy=true;$("save").disabled=$(
   busy=false;$("save").disabled=$("all").disabled=false};
 // Save all: make every photo first, then save on a fresh tap (phones only allow sharing right after a tap)
 let ready=[];
-$("all").onclick=async()=>{if(busy)return;busy=true;$("save").disabled=$("all").disabled=true;ready=[];const own=photos.filter(p=>!p.sample),names=new Set;let bad=0;
+$("all").onclick=async()=>{if(busy||loading)return;busy=true;$("save").disabled=$("all").disabled=true;ready=[];const own=photos.filter(p=>!p.sample),names=new Set;let bad=0;
   for(let i=0;i<own.length;i++){say(`Making ${i+1} of ${own.length}`);
     try{const{b}=await full(own[i]),base=own[i].name.replace(/\.[^.]*$/,"").replace(/[^\w\- ]+/g,"_")+"_resurfaced";let n=base,k=2;while(names.has(n))n=base+"_"+k++;names.add(n);ready.push(new File([b],n+".jpg",{type:"image/jpeg"}))}catch(_){bad++}}
   busy=false;$("save").disabled=$("all").disabled=false;say("");if(!ready.length)return say("Those photos couldn't be made. Close other apps and try again.");
