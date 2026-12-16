@@ -19,7 +19,7 @@ To keep it as an app on iPhone, open the link in Safari, tap Share, then **Add t
 
 ## Help test it
 
-Email averyfeynman@gmail.com about:
+Email hello@feynmanstudio.com about:
 
 - photos where the color looks wrong, especially purple water, odd skin tones or blown-out sand
 - photos that won't open or won't save, with your phone model and browser
