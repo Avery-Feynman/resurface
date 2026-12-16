@@ -10,7 +10,7 @@ Free, no account, no ads. Photos are processed on your own device and never uplo
 
 ## Use it
 
-1. Tap **Choose photos** and pick up to 20 underwater photos.
+1. Tap **Add photos** and pick up to 20 underwater photos.
 2. Drag the line to compare before and after.
 3. Fine-tune if you like. The tabs hold Restore (Strength, Warmth, Tint, Light), Adjust (Contrast, Highlights, Shadows), Color (Vivid, Reds, Blues) and Detail (Clarity, Sharpness). You can also crop, rotate and zoom.
 4. Tap **Save photo**, or **Save all** if you opened several.
