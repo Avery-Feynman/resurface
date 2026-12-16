@@ -73,7 +73,7 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 </div>
 <div id="why"><h2>What the water left in this photo</h2><p>Each bar is the part of the scale that color still used. Resurface stretches it back out to fill the whole width.</p>
 <div id="bands"></div></div>
-<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.0.0</p></div>
+<div id="foot"><p id="add"></p><p>Something look wrong? <a href="https://github.com/Avery-Feynman/resurface/issues">Report it on GitHub</a> with the photo, if you're happy for it to be public.</p><p id="ver">Version 1.1.0</p></div>
 </section>
 </main>
 <style>
@@ -87,10 +87,11 @@ h2{font-size:19px;line-height:1.2;margin:0 0 4px}
 // Look at a small RGBA copy of the photo and work out how to stretch each colour.
 function analyse(d,w,h){
   const n=w*h,H=[0,1,2].map(()=>new Float64Array(256)),F=[0,1,2].map(()=>new Float64Array(256)),wr=new Float64Array(256);
-  let water=0,fg=0;const R=new Float64Array(256);let rn=0;
+  let water=0,fg=0;const R=new Float64Array(256);let rn=0;const pale=[];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];H[0][r]++;H[1][g]++;H[2][b]++;
     if(Math.min(g,b)<215){R[r]++;rn++}            // ignore sun and bubbles when judging red
+    const mx=Math.max(r,g,b);if(mx>150&&mx<252&&mx-Math.min(r,g,b)<mx*.24)pale.push(i); // bright and nearly white already
     const j=x<w-1?i+4:i-4,k=y<h-1?i+w*4:i-w*4;
     const rough=Math.abs(g-d[j+1])+Math.abs(g-d[k+1])+Math.abs(b-d[j+2])+Math.abs(b-d[k+2]);
     // open water: smooth, and blue or teal (blue close to or above green, red well below)
@@ -109,21 +110,44 @@ function analyse(d,w,h){
   }
   const least=[42,60,60];                         // never boost past the point of pure noise
   for(let c=0;c<3;c++)if(hi[c]-lo[c]<least[c])hi[c]=Math.min(255,lo[c]+least[c]);
+  // A colour that is almost missing is mostly noise: don't boost it far past the strongest one
+  const avg=[0,1,2].map(c=>{let s=0;for(let i=0;i<256;i++)s+=H[c][i]*i;return s/n}),top=Math.max(...avg),gain=c=>255/(hi[c]-lo[c]);
+  const lead=avg.indexOf(top),weak=[0,0,0];
+  for(let c=1;c<3;c++){                            // red is meant to be weak under water, so leave it to the rules above
+    weak[c]=Math.min(1,Math.max(0,(.45-avg[c]/top)/.25));
+    const cap=gain(lead)*(1.25+2.5*(1-weak[c]));
+    if(weak[c]&&gain(c)>cap)hi[c]=Math.min(255,lo[c]+255/cap);
+  }
   // Balance what is left (reef, sand, fish) towards neutral with a gentle mid-tone curve
   const gam=[1,1,1];
   if(fg>n*.05){
     const mean=[0,1,2].map(c=>{let s=0;for(let i=0;i<256;i++)s+=F[c][i]*Math.min(1,Math.max(0,(i-lo[c])/(hi[c]-lo[c])));return Math.min(.9,Math.max(.04,s/fg))});
     const aim=(mean[0]+mean[1]+mean[2])/3;
-    for(let c=0;c<3;c++)gam[c]=Math.min(1.7,Math.max(.5,Math.pow(Math.log(aim)/Math.log(mean[c]),c?.6:.6)));
+    const calm=1-Math.max(...weak);               // green lakes stay green: no forcing them to grey
+    for(let c=0;c<3;c++)gam[c]=Math.min(1.7,Math.max(.5,Math.pow(Math.log(aim)/Math.log(mean[c]),.6*calm)));
+  }
+  // Keep whites white: ease the red boost until pale things (bellies, silver fish, sand, skin, sunlight) stop turning pink
+  if(pale.length>n*.004){
+    const h0=hi[0],g0=gam[0],h1=Math.max(h0,hi[1]),g1=Math.max(g0,(gam[1]+gam[2])/2);
+    const set=k=>{hi[0]=h1+(h0-h1)*Math.max(0,k*2-1);gam[0]=g1+(g0-g1)*Math.min(1,k*2)}; // bright end first, so shadows and reef stay warm
+    const pink=k=>{set(k);const[A,B,C]=tables({lo,hi,gam},1,0,0);
+      const e=pale.map(i=>{const gb=(d[i+1]+d[i+2])/2;return A[d[i]]-(B[d[i+1]]+C[d[i+2]])/2*Math.max(1,d[i]/gb)}).sort((a,b)=>a-b);
+      return e[Math.floor(e.length*.75)]>3};
+    if(pink(1)){let a=.2,b=1;for(let i=0;i<9;i++){const m=(a+b)/2;pink(m)?b=m:a=m}
+      set(1-(1-a)*Math.min(1,Math.max(0,(pale.length/n-.004)/.016)))}          // a few pale coral tips shouldn't steer the whole photo
+    else set(1);
   }
   return{lo,hi,gam,water:share};
 }
+// Straight up to 85%, then roll off so bright spots keep some detail instead of cutting to white
+const KNEE=.85;
+function soft(v,m){if(v<=KNEE||m<=1.001)return Math.min(1,v);const x=(v-KNEE)/(1-KNEE),M=(m-KNEE)/(1-KNEE);return KNEE+(1-KNEE)*Math.min(1,x*(1+x/(M*M))/(1+x))}
 // One lookup table per colour. strength 0..1.3, warmth -1..1, light -1..1
 function tables(a,strength,warmth,light){
   return[0,1,2].map(c=>{
     const T=new Uint8ClampedArray(256),lo=a.lo[c]*strength,hi=Math.max(lo+30,255-(255-a.hi[c])*strength);
     const g=Math.pow(a.gam[c],strength)*Math.pow(2,-light*.8)*Math.pow(2,(c==0?-1:c==2?1:0)*warmth*.45);
-    for(let i=0;i<256;i++)T[i]=Math.round(255*Math.pow(Math.min(1,Math.max(0,(i-lo)/(hi-lo))),g));
+    for(let i=0;i<256;i++){const v=Math.pow(Math.max(0,(i-lo)/(hi-lo)),g),m=Math.pow((255-lo)/(hi-lo),g);T[i]=Math.round(255*soft(v,m))}
     return T});
 }
 function paint(d,T){const[r,g,b]=T;for(let i=0;i<d.length;i+=4){d[i]=r[d[i]];d[i+1]=g[d[i+1]];d[i+2]=b[d[i+2]]}}

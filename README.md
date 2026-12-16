@@ -28,7 +28,7 @@ Issues are public, so only attach photos you're happy for anyone to see.
 
 ## How it works
 
-Water absorbs red light first, which squeezes each color into a narrow part of the scale. Resurface measures the part that red, green and blue still use in each photo and stretches each one back out. It also finds open water and keeps it blue, and gently balances the reef, sand and fish towards neutral. There is no AI model involved.
+Water absorbs red light first, which squeezes each color into a narrow part of the scale. Resurface measures the part that red, green and blue still use in each photo and stretches each one back out. It also finds open water and keeps it blue, and gently balances the reef, sand and fish towards neutral. Things that were already nearly white stay white, bright spots fade out softly instead of cutting to pure white, and a color that is almost missing is not boosted into noise. There is no AI model involved.
 
 ## Limits
 
