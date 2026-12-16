@@ -41,4 +41,10 @@ Plain HTML and JavaScript with no build step: `index.html` is the whole app and 
 
 ## Credits
 
-Example photos, all public domain: green sea turtle by Dr. Robert Schroeder, [NOAA](https://www.noaa.gov/media/digital-library-photo/pl23reef5001jpg); [clownfish](https://www.rawpixel.com/image/6018892/photo-image-public-domain-ocean-nature), [soft coral](https://www.rawpixel.com/image/5925174/photo-image-public-domain-blue-ocean), [reef fish](https://www.rawpixel.com/image/5921498/photo-image-public-domain-blue-ocean) and [blue tang](https://www.rawpixel.com/image/6038143/photo-image-public-domain-nature-cute), CC0 via rawpixel. Font: Figtree, under the SIL Open Font License (`FONT-LICENSE.txt`).
+Example photos, all public domain:
+
+- Green sea turtle: Dr. Robert Schroeder, [NOAA](https://www.noaa.gov/media/digital-library-photo/pl23reef5001jpg)
+- CC0 via rawpixel: [clownfish](https://www.rawpixel.com/image/6018892/photo-image-public-domain-ocean-nature), [soft coral](https://www.rawpixel.com/image/5925174/photo-image-public-domain-blue-ocean), [reef fish](https://www.rawpixel.com/image/5921498/photo-image-public-domain-blue-ocean), [blue tang](https://www.rawpixel.com/image/6038143/photo-image-public-domain-nature-cute), [butterflyfish](https://www.rawpixel.com/image/6020768/photo-image-public-domain-nature-cute), [anemone reef](https://www.rawpixel.com/image/5920511/photo-image-public-domain-blue-ocean), [hanging coral](https://www.rawpixel.com/image/5906090/photo-image-public-domain-green-wave), [pillar coral](https://www.rawpixel.com/image/5952450/free-public-domain-cc0-photo), [busy reef](https://www.rawpixel.com/image/6030355/photo-image-public-domain-blue-nature)
+- CC0 via WordPress Photos: [blacktip reef sharks](https://wordpress.org/photos/photo/5396961b51/) by Faisal Ahammad, [orange coral](https://wordpress.org/photos/photo/72869e7e80/) by Elena Zheng
+
+Font: Figtree, under the SIL Open Font License (`FONT-LICENSE.txt`).

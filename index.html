@@ -132,7 +132,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
  #nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px var(--gut)}#nav .add{justify-self:start;display:flex;align-items:center;gap:12px;min-height:40px}#nav .add span{width:40px;height:40px;border:1px solid var(--line);border-radius:11px;background:var(--glass);display:grid;place-items:center}
  #nav div{display:flex;align-items:center;gap:8px}#nav button{width:40px;height:40px;padding:0;border:0;background:none;display:grid;place-items:center}#nav button:disabled{opacity:.3}#count{color:var(--dim);margin-left:14px}
  #view{border-radius:14px}.tool{height:42px;min-width:58px}.zoom .tool{min-width:46px}#pc{min-width:60px}#tools,#cutbar{padding-top:10px;gap:10px}#cutbar .btn{flex:0 1 160px}#cutbar{justify-content:center}
- #film{margin:8px var(--gut) 10px}#strip{gap:10px;padding:6px 4px}#strip>*{width:92px;height:64px;border-radius:11px}#strip label{width:56px}
+ #film{margin:8px var(--gut) 10px}#strip{gap:10px;padding:6px 4px}#strip::before,#strip::after{content:"";margin:auto;width:0;flex:0 0 0;margin-inline:auto -10px}#strip::after{margin-inline:-10px auto}#strip>*{width:92px;height:64px;border-radius:11px}#strip button{flex:1 0 92px;max-width:128px}#strip label{width:56px}
  .arrow{display:grid;place-items:center;width:44px;height:60px;border:0;background:none;padding:0;flex:none}
  #app,[data-mode=edit] #app{grid-template-columns:minmax(0,1fr) 372px}
  #panel{border:1px solid var(--line);border-width:1px 0 0 1px;border-radius:0 0 24px 0;border-width:0 0 0 1px;margin-top:0;padding:18px 20px;background:var(--panel)}
@@ -142,7 +142,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
  #acts .btn{min-height:50px}
 }
 @media(min-width:1180px){.what{display:block;border-left:1px solid #ffffff30;margin-left:26px;padding:6px 0 6px 34px;font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:#b4c5c7}}
-@media(min-width:900px) and (min-height:600px) and (max-height:860px){#card{margin-bottom:12px}#panel{padding:16px 18px}#hb{height:76px}.row{height:52px}#rows{min-height:208px;margin-top:8px}#tabs{margin:6px 0 12px}#tabs button{min-height:56px}#strip>*{height:54px;width:78px}#film{margin:4px var(--gut) 8px}header{height:56px}#start h1{font-size:28px}}
+@media(min-width:900px) and (min-height:600px) and (max-height:860px){#card{margin-bottom:12px}#panel{padding:16px 18px}#hb{height:76px}.row{height:52px}#rows{min-height:208px;margin-top:8px}#tabs{margin:6px 0 12px}#tabs button{min-height:56px}#strip>*{height:54px;width:78px}#strip button{flex-basis:78px;max-width:108px}#film{margin:4px var(--gut) 8px}header{height:56px}#start h1{font-size:28px}}
 @media(max-height:520px) and (min-width:760px){#film{display:none}#hb{height:48px}}
 </style></head><body data-mode="start">
 <div id="top">
@@ -191,7 +191,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
 <figure id="graphs"><div>Before</div><canvas id="g0" width="960" height="220" role="img" aria-label="Before: red is bunched up at the dark end"></canvas><div>After</div><canvas id="g1" width="960" height="220" role="img" aria-label="After: red reaches across the whole range"></canvas><figcaption>The turtle photo, dark on the left and bright on the right. Red starts out stuck in the shadows, then spreads across.</figcaption></figure></section>
 <section id="know" class="s"><div><h3>Private by design</h3><p>Photos are fixed on your own device. Nothing is uploaded, and there is nothing to sign up for.</p></div><div><h3>Keep your originals</h3><p>Saved copies leave out the date and location, and photos over 16 megapixels come out slightly smaller.</p></div><div><h3>Take it on the boat</h3><p id="add"></p></div></section>
 <section id="contact"><a class="mail" aria-label="Email us at averyfeynman@gmail.com"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg><span>averyfeynman@gmail.com</span></a></section>
-<footer><span id="ver">Version 1.5.1</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span></footer>
+<footer><span id="ver">Version 1.5.2</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span></footer>
 </div>
 <dialog id="pack"><p id="many"></p><button class="btn main" id="go">Save them now</button><button class="btn" id="nogo">Cancel</button></dialog>
 <dialog id="sheet"><p id="how">Press and hold the photo, then choose Save to Photos.</p><img id="out" alt="Your restored photo"><button class="btn main" id="close">Done</button></dialog>
@@ -231,7 +231,10 @@ function analyse(src,w,h){
     lo[0]=Math.max(lo[0],Math.min(sink,Math.max(spare,lo[0]),hi[0]-30));
   }
   const least=[42,60,60];                         // never boost past the point of pure noise
-  for(let c=0;c<3;c++)if(hi[c]-lo[c]<least[c])hi[c]=Math.min(255,lo[c]+least[c]);
+  // A colour that is blown out everywhere (a lamp, a filter, a white sky) has nothing to stretch. Pulling its dark end
+  // down would wipe it out, so hand it back untouched. Ordinary photos never have a channel this bright and this narrow.
+  for(let c=0;c<3;c++){const b=Math.min(1,Math.max(0,(lo[c]-125)/75))*Math.min(1,Math.max(0,(70-(hi[c]-lo[c]))/35)),k=1-b*b*(3-2*b);if(b){lo[c]*=k;hi[c]=255-(255-hi[c])*k}}
+  for(let c=0;c<3;c++)if(hi[c]-lo[c]<least[c]){hi[c]=Math.min(255,lo[c]+least[c]);lo[c]=Math.min(lo[c],hi[c]-least[c])}
   // A colour that is almost missing is mostly noise: don't boost it far past the strongest one
   const avg=[0,1,2].map(c=>{let s=0;for(let i=0;i<256;i++)s+=H[c][i]*i;return s/n}),top=Math.max(...avg),gain=c=>255/(hi[c]-lo[c]);
   const lead=avg.indexOf(top),weak=[0,0,0];
@@ -282,9 +285,9 @@ function paint(d,T,mix=0){const[r,g,b]=T,n=d.length,k=mix/255;
 
 const $=i=>document.getElementById(i),calm=matchMedia("(prefers-reduced-motion:reduce)"),fade=(el,from,ms)=>{if(!calm.matches&&el.animate)el.animate([{opacity:from},{opacity:1}],{duration:ms,easing:"ease-out"})},MAX=16e6,LIMIT=20,HINT="Drag the line to compare.";
 // Examples open with their own slider settings, all visible and changeable
-const SAMPLES=[["turtle","Green sea turtle",{s:95,w:6,v:60,b:90,k:30}],["clownfish","Clownfish",{v:50}],["coral","Soft coral",{v:50}],["reef","Reef fish",{v:40}],["tang","Blue tang",{v:50}]];
+const SAMPLES=[["turtle","Green sea turtle",{s:95,w:6,v:60,b:90,k:30}],["clownfish","Clownfish",{v:50}],["coral","Soft coral",{v:50}],["sharks","Blacktip reef sharks",{v:50}],["reef","Reef fish",{v:40}],["tang","Blue tang",{v:50}],["branches","Orange coral",{v:50}],["butterflyfish","Butterflyfish",{v:30}],["anemone","Anemone reef",{v:50}],["hanging","Hanging coral",{s:85,v:55,b:30}],["pillars","Pillar coral",{s:85,v:55,b:30}],["busyreef","Busy reef",{v:50}]];
 const TABS={restore:["s","w","t","l"],adjust:["c","h","d"],color:["v","r","b"],detail:["k","x"]},KEYS=Object.values(TABS).flat(),ZERO=Object.fromEntries(KEYS.map(k=>[k,k==="s"?100:0]));
-const photos=[];let cur=null,frame=0,busy=false,loading=false,cut=null;
+const photos=[],home0="turtle.jpg";let cur=null,frame=0,busy=false,loading=false,cut=null;
 
 const load=src=>new Promise((ok,no)=>{const m=new Image;m.onload=()=>ok(m);m.onerror=()=>no(new Error("open"));m.src=src});
 // Draw a photo turned and cropped the way p says, no bigger than asked
@@ -295,10 +298,11 @@ function sized(img,maxSide,maxArea,p={}){
   if(t){x.translate(W/2,H/2);x.rotate(t*Math.PI/2);x.translate(-W0/2,-H0/2)}
   x.drawImage(img,0,0);c.shrunk=k<1;return c}
 const pixels=c=>c.getContext("2d").getImageData(0,0,c.width,c.height);
-async function add(name,src,sample){
-  const img=await load(src),tiny=sized(img,320,1e5),raw=pixels(tiny);
+// Examples after the first start as a small picture only; the full one is fetched when somebody opens it
+async function add(name,src,sample,small){
+  const img=await load(small||src),tiny=sized(img,320,1e5),raw=pixels(tiny);
   const p={name,src,sample:!!sample,tiny,raw,fix:analyse(raw.data,tiny.width,tiny.height),...ZERO,...sample,turn:0,crop:null};
-  const view=sized(img,1400,2e6);p.px=pixels(view);view.width=view.height=0;   // keep one copy per photo, not two
+  if(!small){const view=sized(img,1400,2e6);p.px=pixels(view);view.width=view.height=0}   // keep one copy per photo, not two
   thumb(p);photos.push(p);return p}
 // After a turn or crop: fresh pixels, same colour measurements
 async function reshape(p){const img=await load(p.src),view=sized(img,1400,2e6,p),t=sized(img,320,1e5,p),px=pixels(view),raw=pixels(t);   // all or nothing
@@ -354,7 +358,10 @@ function fit(){if(!cur)return;const S=$("stage"),W=S.clientWidth,H=S.clientHeigh
   $("view").style.width=w+"px";$("view").style.height=w/r+"px";zoom(z)}
 let tried=false,sweep=0;const stop=()=>{cancelAnimationFrame(sweep);sweep=0};
 const own=()=>photos.filter(p=>!p.sample),shown=()=>{const o=own();return o.length?o:photos.filter(p=>p.sample)};
-function show(p){if(cur&&cur!==p)fade($("view"),.25,200);cur=p;for(const i of["after","before"]){$(i).width=p.px.width;$(i).height=p.px.height}
+let want=null;
+function show(p){want=p;if(!p.px){say("Opening",true);reshape(p).then(()=>{if(want===p){say("");show(p)}},()=>{if(want===p){want=cur;say("That example needs a connection the first time.")}});return}
+  for(const q of photos)if(q.sample&&q!==p&&q.src!==home0)q.px=null;   // one open example at a time is plenty
+  if(cur&&cur!==p)fade($("view"),.25,200);cur=p;for(const i of["after","before"]){$(i).width=p.px.width;$(i).height=p.px.height}
   $("before").getContext("2d").putImageData(p.px,0,0);for(const k of KEYS)$(k).value=p[k];const mode=p.sample&&!tried?"start":"edit";if(document.body.dataset.mode!==mode){document.body.dataset.mode=mode;scrollTo({top:0,behavior:"instant"})}
   z=1;ox=oy=0;strip();fit();draw();stop();split(solo?0:50)}
 function strip(){const o=own(),n=o.length,list=shown(),at=list.indexOf(cur),el=$("strip");$("all").hidden=$("clear").hidden=n<2;$("drop").hidden=!n;$("alln").textContent=`Save all ${n}`;$("save").classList.toggle("main",n<2);
@@ -418,7 +425,7 @@ function shift(h,dx,dy){const r=cut.r,m=.1;let a=r.x,b=r.y,c=r.x+r.w,d=r.y+r.h;
  C.addEventListener("keydown",e=>{const d={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];if(d&&cut){e.preventDefault();shift(e.target.dataset.h||"move",...d)}})}
 
 $("file").addEventListener("change",async e=>{menu(false);
-  const room=LIMIT-own().length,picked=[...e.target.files],files=picked.slice(0,Math.max(0,room)),extra=picked.length-files.length;e.target.value="";if(!picked.length||loading||cut)return;if(busy)return say("Still working on the last one. Try again in a moment.");
+  const room=LIMIT-own().length,picked=[...e.target.files],files=picked.slice(0,Math.max(0,room)),extra=picked.length-files.length;e.target.value="";if(!picked.length||cut)return;if(busy||loading)return say("Still working on the last ones. Try again in a moment.",loading);
   if(!files.length)return say(`You already have ${LIMIT} photos open. Save them, then clear them to make room.`);let first=null,bad=0;loading=true;
   for(let i=0;i<files.length;i++){say(files.length>1?`Opening ${i+1} of ${files.length}`:"Opening your photo",true);
     const u=URL.createObjectURL(files[i]);
@@ -426,8 +433,8 @@ $("file").addEventListener("change",async e=>{menu(false);
   say(bad?`${bad===1?"One file":bad+" files"} couldn't be opened. Try a JPEG or PNG copy.`:extra?`Opened the first ${files.length}. You can have ${LIMIT} open at a time.`:HINT);loading=false});
 // Let go of a photo's memory, then show whatever is left
 function remove(list){if(busy||loading||cut||!list.length)return;tried=false;const at=own().indexOf(cur);for(const p of list){photos.splice(photos.indexOf(p),1);URL.revokeObjectURL(p.src);p.px=p.raw=null;p.tiny.width=p.tiny.height=0}
-  const mine=own(),next=photos.includes(cur)?cur:mine[Math.min(mine.length-1,Math.max(0,at))]||photos.find(p=>p.sample);
-  if(next)show(next);else blank();say(mine.length?HINT:"")}
+  const mine=own(),next=photos.includes(cur)?cur:mine[Math.min(mine.length-1,Math.max(0,at))]||photos.find(p=>p.sample&&p.px)||photos.find(p=>p.sample);
+  if(next&&!next.px)blank();if(next)show(next);else blank();say(mine.length?HINT:"")}
 // No photo at all (the examples couldn't load): back to the start screen
 function blank(){cur=scratch=null;for(const i of["after","before"]){const c=$(i);c.width=c.height=1}for(const b of $("strip").querySelectorAll("button"))b.remove();$("view").style.width=$("view").style.height="0";$("name").textContent=$("count").textContent="";$("all").hidden=$("clear").hidden=$("drop").hidden=true;document.body.dataset.mode="start";scrollTo(0,0)}
 $("drop").onclick=()=>{if(cur&&!cur.sample)remove([cur])};$("clear").onclick=()=>remove(own());
@@ -469,7 +476,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 for(const a of document.querySelectorAll(".mail"))a.href="mailto:averyfeynman@gmail.com?subject="+encodeURIComponent("Resurface "+$("ver").textContent);
 // One opening move: the line sweeps across the example to show what the app does
 (async()=>{const still=calm.matches;
-  for(const[f,name,set]of SAMPLES)try{const p=await add(name,f+".jpg",set);
+  for(const[f,name,set]of SAMPLES)try{const p=await add(name,f+".jpg",set,cur&&cur.px&&f!==SAMPLES[0][0]?f+"-s.jpg":"");
     if(f===SAMPLES[0][0]){hist($("g0"),p.px.data);hist($("g1"),cook(p.px,p).data)}
     if(cur){if(cur.sample&&!cut)strip();continue}
     show(p);if(!still){const t0=performance.now(),go=t=>{const q=Math.min(1,Math.max(0,(t-t0-350)/1500)),e=1-Math.pow(1-q,3);split(94-44*e);sweep=q<1?requestAnimationFrame(go):0};split(94);sweep=requestAnimationFrame(go)}
