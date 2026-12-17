@@ -36,6 +36,7 @@ Water absorbs red light first, which squeezes each color into a narrow part of t
 - Photos over 16 megapixels are saved slightly smaller.
 - Saved copies leave out the date and location, so keep your originals.
 - Photos only for now, no video.
+- Visits are counted with [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/), without cookies. It sees that the page was opened, from which country, site and kind of device, and how fast it loaded. Photos and their names are never sent. A visit made offline isn't counted.
 
 ## Files
 
