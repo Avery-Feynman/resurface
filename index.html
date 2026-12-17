@@ -3,7 +3,7 @@
 <title>Resurface: underwater photo color fixer</title>
 <meta name="description" content="Bring natural color back to blue or green underwater photos. Free, works offline, and your photos stay on your device.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://resurface.feynmanstudio.com/"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b1115"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Resurface"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta property="og:title" content="Resurface"><meta property="og:description" content="Bring natural color back to underwater photos. Free, and your photos stay on your device."><meta property="og:image" content="https://resurface.feynmanstudio.com/share.jpg"><meta property="og:url" content="https://resurface.feynmanstudio.com/"><meta name="twitter:card" content="summary_large_image">
 <style>
@@ -109,6 +109,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:18px;height:18px
 #know{display:grid;gap:24px;padding-block:0 64px}#know h3{font-size:18px;font-weight:500;line-height:1.3;margin-bottom:4px}
 #contact{display:flex;justify-content:center;padding-block:8px 44px}[data-mode=edit] #contact{padding-top:40px}#contact a{display:flex;align-items:center;gap:14px;min-height:48px;color:var(--text);text-decoration:none;font-size:clamp(17px,4.8vw,22px);overflow-wrap:anywhere}#contact a:hover span{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--mint)}#contact .i{width:30px;height:30px;color:var(--mint)}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding-block:0 calc(26px + env(safe-area-inset-bottom));font-size:13px;color:var(--dim)}
+body.over::after{content:"Drop your photos here";position:fixed;inset:14px;z-index:60;display:grid;place-items:center;border:2px dashed var(--line);border-radius:24px;background:#0b171be8;font-size:24px;font-weight:600;pointer-events:none}
 dialog{border:1px solid var(--line);padding:22px;background:#172126;color:var(--text);border-radius:20px;width:min(92vw,400px);max-height:92vh}dialog::backdrop{background:#020c0fcc}
 dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:100%}dialog .btn+.btn{margin-top:8px}#sheet img{display:block;max-width:100%;max-height:56vh;margin:0 auto 16px;border-radius:12px;-webkit-touch-callout:default}
 
@@ -194,7 +195,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
 <figure id="graphs"><div>Before</div><canvas id="g0" width="960" height="220" role="img" aria-label="Before: red is bunched up at the dark end"></canvas><div>After</div><canvas id="g1" width="960" height="220" role="img" aria-label="After: red reaches across the whole range"></canvas><figcaption>The turtle photo, dark on the left and bright on the right. Red starts out stuck in the shadows, then spreads across.</figcaption></figure></section>
 <section id="know" class="s"><div><h3>Private by design</h3><p>Photos are fixed on your own device. Nothing is uploaded, and there is nothing to sign up for.</p></div><div><h3>Keep your originals</h3><p>Saved copies leave out the date and location, and photos over 16 megapixels come out slightly smaller.</p></div><div><h3>Take it on the boat</h3><p id="add"></p></div></section>
 <section id="contact"><a class="mail" aria-label="Email us at hello@feynmanstudio.com"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg><span>hello@feynmanstudio.com</span></a></section>
-<footer><span id="ver">Version 1.6.3</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span><span>We count visits with Cloudflare, without cookies. Your photos are never part of it.</span></footer>
+<footer><span id="ver">Version 1.6.4</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span><span>We count visits with Cloudflare, without cookies. Your photos are never part of it.</span></footer>
 </div>
 <dialog id="pack"><p id="many"></p><button class="btn main" id="go">Save them now</button><button class="btn" id="nogo">Cancel</button></dialog>
 <dialog id="sheet"><p id="how">Press and hold the photo, then choose Save to Photos.</p><img id="out" alt="Your restored photo"><button class="btn main" id="close">Done</button></dialog>
@@ -434,13 +435,21 @@ function shift(h,dx,dy){const r=cut.r,m=.1;let a=r.x,b=r.y,c=r.x+r.w,d=r.y+r.h;
  C.addEventListener("pointermove",e=>{if(!g||!cut)return;const V=$("view");shift(g.h,(e.clientX-g.x)/V.clientWidth,(e.clientY-g.y)/V.clientHeight);g.x=e.clientX;g.y=e.clientY});for(const n of["pointerup","pointercancel"])C.addEventListener(n,()=>{g=null});
  C.addEventListener("keydown",e=>{const d={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];if(d&&cut){e.preventDefault();shift(e.target.dataset.h||"move",...d)}})}
 
-$("file").addEventListener("change",async e=>{menu(false);
-  const room=LIMIT-own().length,picked=[...e.target.files],files=picked.slice(0,Math.max(0,room)),extra=picked.length-files.length;e.target.value="";if(!picked.length||cut)return;if(busy||loading)return say("Still working on the last ones. Try again in a moment.",loading);
+const unopened=(n,names)=>names.some(x=>/\.hei[cf]$/i.test(x))?"This browser can't open HEIC photos, the kind iPhones take. Try Safari, or save the photo as a JPEG first.":`${n===1?"One file":n+" files"} couldn't be opened. Try a JPEG or PNG copy.`;
+$("file").addEventListener("change",e=>{const l=[...e.target.files];e.target.value="";bring(l)});
+async function bring(picked){menu(false);
+  const room=LIMIT-own().length,files=picked.slice(0,Math.max(0,room)),extra=picked.length-files.length,no=[];if(!picked.length||cut)return;if(busy||loading)return say("Still working on the last ones. Try again in a moment.",loading);
   if(!files.length)return say(`You already have ${LIMIT} photos open. Save them, then clear them to make room.`);let first=null,bad=0;loading=true;
   for(let i=0;i<files.length;i++){say(files.length>1?`Opening ${i+1} of ${files.length}`:"Opening your photo",true);
     const u=URL.createObjectURL(files[i]);
-    try{const p=await add(files[i].name||"photo",u,false);if(!first){first=p;show(p)}else strip()}catch(_){bad++;URL.revokeObjectURL(u)}}
-  say(bad?`${bad===1?"One file":bad+" files"} couldn't be opened. Try a JPEG or PNG copy.`:extra?`Opened the first ${files.length}. You can have ${LIMIT} open at a time.`:HINT);loading=false});
+    try{const p=await add(files[i].name||"photo",u,false);if(!first){first=p;show(p)}else strip()}catch(_){bad++;no.push(files[i].name);URL.revokeObjectURL(u)}}
+  say(bad?unopened(bad,no):extra?`Opened the first ${files.length}. You can have ${LIMIT} open at a time.`:HINT);loading=false}
+// Dropping photos anywhere on the page opens them. Without this the browser would leave the page to show the file, and unsaved work would be lost.
+{let mine=false;const files=e=>!mine&&[...e.dataTransfer?.types||[]].includes("Files"),over=on=>document.body.classList.toggle("over",on);
+addEventListener("dragstart",()=>{mine=true});addEventListener("dragend",()=>{mine=false});
+addEventListener("dragover",e=>{if(!files(e))return;e.preventDefault();const ok=!document.querySelector("dialog[open]");e.dataTransfer.dropEffect=ok?"copy":"none";over(ok)});
+addEventListener("dragleave",e=>{if(!e.relatedTarget)over(false)});
+addEventListener("drop",e=>{over(false);if(!files(e))return;e.preventDefault();if(!document.querySelector("dialog[open]"))bring([...e.dataTransfer.files])})}
 // Let go of a photo's memory, then show whatever is left
 function remove(list){if(busy||loading||cut||!list.length)return;tried=away=false;const at=own().indexOf(cur);for(const p of list){photos.splice(photos.indexOf(p),1);URL.revokeObjectURL(p.src);p.px=p.raw=null;p.tiny.width=p.tiny.height=0}
   const mine=own(),next=photos.includes(cur)?cur:mine[Math.min(mine.length-1,Math.max(0,at))]||photos.find(p=>p.sample&&p.px)||photos.find(p=>p.sample);
