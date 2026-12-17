@@ -194,7 +194,7 @@ dialog p{font-size:18px;line-height:1.35;margin-bottom:18px}dialog .btn{width:10
 <figure id="graphs"><div>Before</div><canvas id="g0" width="960" height="220" role="img" aria-label="Before: red is bunched up at the dark end"></canvas><div>After</div><canvas id="g1" width="960" height="220" role="img" aria-label="After: red reaches across the whole range"></canvas><figcaption>The turtle photo, dark on the left and bright on the right. Red starts out stuck in the shadows, then spreads across.</figcaption></figure></section>
 <section id="know" class="s"><div><h3>Private by design</h3><p>Photos are fixed on your own device. Nothing is uploaded, and there is nothing to sign up for.</p></div><div><h3>Keep your originals</h3><p>Saved copies leave out the date and location, and photos over 16 megapixels come out slightly smaller.</p></div><div><h3>Take it on the boat</h3><p id="add"></p></div></section>
 <section id="contact"><a class="mail" aria-label="Email us at hello@feynmanstudio.com"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg><span>hello@feynmanstudio.com</span></a></section>
-<footer><span id="ver">Version 1.6.2</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span><span>We count visits with Cloudflare, without cookies. Your photos are never part of it.</span></footer>
+<footer><span id="ver">Version 1.6.3</span><span>Turtle photo: Dr. Robert Schroeder, NOAA. All examples are public domain.</span><span>We count visits with Cloudflare, without cookies. Your photos are never part of it.</span></footer>
 </div>
 <dialog id="pack"><p id="many"></p><button class="btn main" id="go">Save them now</button><button class="btn" id="nogo">Cancel</button></dialog>
 <dialog id="sheet"><p id="how">Press and hold the photo, then choose Save to Photos.</p><img id="out" alt="Your restored photo"><button class="btn main" id="close">Done</button></dialog>
@@ -297,7 +297,7 @@ const load=src=>new Promise((ok,no)=>{const m=new Image;m.onload=()=>ok(m);m.one
 function sized(img,maxSide,maxArea,p={}){
   const t=p.turn||0,W0=img.naturalWidth,H0=img.naturalHeight,[W,H]=t%2?[H0,W0]:[W0,H0],q=p.crop||{x:0,y:0,w:1,h:1},cw=W*q.w,ch=H*q.h,k=Math.min(1,maxSide/Math.max(cw,ch),Math.sqrt(maxArea/(cw*ch)));
   const c=document.createElement("canvas");c.width=Math.max(1,Math.floor(cw*k+.01));c.height=Math.max(1,Math.floor(ch*k+.01));
-  const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.scale(c.width/cw,c.height/ch);x.translate(-W*q.x,-H*q.y);
+  const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.scale(c.width/cw,c.height/ch);x.translate(-W*q.x,-H*q.y);
   if(t){x.translate(W/2,H/2);x.rotate(t*Math.PI/2);x.translate(-W0/2,-H0/2)}
   x.drawImage(img,0,0);c.shrunk=k<1;return c}
 const pixels=c=>c.getContext("2d").getImageData(0,0,c.width,c.height);
@@ -397,7 +397,7 @@ $("stage").addEventListener("pointermove",e=>{const o=pts.get(e.pointerId);if(!o
   if(act==="split")at(e);else if(act==="pan")pan(dx,dy);else if(act==="pinch"&&pts.size===2){const t=two();$("view").classList.remove("glide");pan(t.x-pinch.x,t.y-pinch.y);pinch.x=t.x;pinch.y=t.y;zoom(pinch.z*t.d/Math.max(20,pinch.d),t.x,t.y)}});
 for(const n of["pointerup","pointercancel"])$("stage").addEventListener(n,e=>{pts.delete(e.pointerId);if(!pts.size||act==="pinch")act=""});
 $("stage").addEventListener("wheel",e=>{if(!e.ctrlKey||cut)return;e.preventDefault();const r=$("view").getBoundingClientRect();zoom(z*Math.exp(-e.deltaY/120),e.clientX-r.left,e.clientY-r.top)},{passive:false});
-$("knob").addEventListener("keydown",e=>{const d={ArrowLeft:-5,ArrowRight:5,Home:-100,End:100}[e.key];if(d){e.preventDefault();split(place()+d)}});
+$("knob").addEventListener("keydown",e=>{const d={ArrowLeft:-5,ArrowRight:5,Home:-100,End:100}[e.key];if(d){e.preventDefault();stop();split(place()+d)}});
 $("cmp").onclick=()=>{stop();solo=!solo;$("cmp").setAttribute("aria-pressed",!solo);$("view").classList.toggle("solo",solo);split(solo?0:50)};
 // Hold to see the whole original
 {let was=null,t0=0;const b=$("orig"),on=()=>{if(was===null&&!cut){stop();was=place();t0=performance.now();split(100)}},off=()=>{if(was!==null){split(was);was=null;if(performance.now()-t0<220)say("Hold to see the original.")}};
@@ -511,12 +511,12 @@ async function play(first=1200){rest();if(document.body.dataset.mode!=="start"||
     const p=near1(1+miss);try{await prep(p)}catch(_){if(++miss>=shown().length-1)return rest();wait=300;continue}
     if(!live())return;if(!idle()){wait=700;continue}miss=0;await slide(p,1);if(!live())return;if(!calm.matches)wipeTo(26,2300,250);wait=4600}}
 // Any touch means the visitor is busy with this photo, so it stays put
-function hold(){reel.touched=true;if(reel.on)rest()}
-$("app").addEventListener("pointerdown",e=>{if(!e.target.closest("#rs"))hold()},true);$("app").addEventListener("keydown",e=>{if(e.key!=="Tab"&&!e.target.closest("#rs"))hold()},true);$("app").addEventListener("focusin",e=>{if(!e.target.closest("#rs")&&e.target.matches(":focus-visible"))hold()});
+function quiet(){reel.touched=true;if(reel.on)rest()}
+$("app").addEventListener("pointerdown",e=>{if(!e.target.closest("#rs"))quiet()},true);$("app").addEventListener("keydown",e=>{if(e.key!=="Tab"&&!e.target.closest("#rs"))quiet()},true);$("app").addEventListener("focusin",e=>{if(!e.target.closest("#rs")&&e.target.matches(":focus-visible"))quiet()});
 $("stage").addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&(e.movementX||e.movementY))reel.moved=performance.now()});
 for(const i of["rp","rn","rs"])$(i).addEventListener("pointerdown",e=>e.stopPropagation());
-const flip=async n=>{if(!cur||sliding||!(!busy&&!loading&&!cut))return;hold();await slide(near1(n),n);if(document.body.dataset.mode==="start"&&!calm.matches&&!act)wipeTo(50,1300,150)};$("rp").onclick=()=>flip(-1);$("rn").onclick=()=>flip(1);
-$("rs").onclick=()=>{if(reel.on)hold();else{reel.touched=false;reel.moved=-1e9;play(250)}};
+const flip=async n=>{if(!cur||sliding||!(!busy&&!loading&&!cut))return;quiet();await slide(near1(n),n);if(document.body.dataset.mode==="start"&&!calm.matches&&!act)wipeTo(50,1300,150)};$("rp").onclick=()=>flip(-1);$("rn").onclick=()=>flip(1);
+$("rs").onclick=()=>{if(reel.on)quiet();else{reel.touched=false;reel.moved=-1e9;play(250)}};
 if("IntersectionObserver"in window)new IntersectionObserver(e=>{reel.seen=e[e.length-1].intersectionRatio>=.35},{threshold:[0,.35,.7]}).observe($("stage"));
 // Nobody's data or comfort is spent without asking: it waits for the button if the device asks for less motion or less data
 const begin=()=>{knobs();if(!reel.touched&&!calm.matches&&!navigator.connection?.saveData)play(4200)};
